@@ -1,0 +1,398 @@
+# API — litha-coffee-loader
+
+> Paquet : `@brahimelghalawi/litha-coffee-loader` (plan B, CLAUDE.md §14). Balise :
+> `<litha-coffee-loader>`. Référence fonctionnelle : `docs/cahier-des-charges.md` §6.
+> Le paquet n'est pas encore publié : les commandes ci-dessous valent à partir de la
+> première publication.
+
+## Installation
+
+```sh
+npm install @brahimelghalawi/litha-coffee-loader
+```
+
+```js
+// Enregistre <litha-coffee-loader> (effet de bord voulu) et donne accès à LithaLoader.
+import { LithaLoader } from "@brahimelghalawi/litha-coffee-loader";
+```
+
+Un simple `import "@brahimelghalawi/litha-coffee-loader";` suffit pour utiliser la balise
+seule. L'import est sans erreur en SSR : la balise n'est enregistrée que dans un navigateur.
+
+## Web Component `<litha-coffee-loader>`
+
+### Attributs
+
+| Attribut | Type | Défaut | Description |
+|---|---|---|---|
+| `progress` | nombre 0–100 | `0` | Progression. Hors bornes : ramenée dans 0–100 ; non numérique : ignorée ; inférieure à la valeur actuelle : ignorée (jamais de recul dans un même chargement). Même effet que `setProgress(n)`. |
+| `mode` | `"auto"` \| `"determinate"` \| `"indeterminate"` | `"auto"` | `determinate` : la progression pilote le niveau. `indeterminate` : remplissage asymptotique jusqu'à 90 %. `auto` : indéterminé jusqu'au premier `setProgress()`, puis déterminé, sans recul. |
+| `open` | booléen | absent | Reflète la visibilité : présent pendant que la fenêtre est affichée, de l'affichage (`brewing`) jusqu'à la fermeture (`closed`). L'ajouter appelle `show()` ; le retirer appelle `close()`. Les changements faits par le composant lui-même ne relancent ni `show()` ni `close()`. |
+| `show-delay` | ms | `300` | Rien ne s'affiche si l'opération se termine avant ce délai. |
+| `min-duration` | ms | `1000` | Une fois affiché, le loader reste visible au moins ce temps. |
+| `ready-duration` | ms | `1200` | Durée de l'état final (prêt ou erreur) avant la fermeture automatique. |
+| `auto-close` | booléen | absent | Fermeture automatique à `max(visible + min-duration, final + ready-duration)`. Absent : un bouton « Fermer » apparaît à l'état final et reçoit le focus. |
+| `dismissible` | booléen | absent | Échap autorisé **pendant** le chargement : émet `litha-cancel` puis ferme la fenêtre. |
+| `lang` | `"fr"` \| `"en"` | `"fr"` | Langue des textes, appliquée au contenu du Shadow DOM. |
+| `drink` | `"espresso"` \| `"long"` \| `"cappuccino"` | `"espresso"` | Boisson (F16) : seules les couleurs et les couches du verre changent, pas le timing. |
+| `sound` | booléen | absent | Sons courts synthétisés par la Web Audio API (F18). Désactivés par défaut. |
+
+### Propriétés JS
+
+Chaque attribut a une propriété du même nom en camelCase. Trois propriétés n'ont pas
+d'attribut, car leurs valeurs sont des objets ou des tableaux.
+
+| Propriété | Type | Défaut | Attribut |
+|---|---|---|---|
+| `progress` | `number` | `0` | `progress` |
+| `mode` | `"auto" \| "determinate" \| "indeterminate"` | `"auto"` | `mode` |
+| `open` | `boolean` | `false` | `open` |
+| `showDelay` | `number` | `300` | `show-delay` |
+| `minDuration` | `number` | `1000` | `min-duration` |
+| `readyDuration` | `number` | `1200` | `ready-duration` |
+| `autoClose` | `boolean` | `false` | `auto-close` |
+| `dismissible` | `boolean` | `false` | `dismissible` |
+| `lang` | `"fr" \| "en"` | `"fr"` | `lang` |
+| `drink` | `"espresso" \| "long" \| "cappuccino"` | `"espresso"` | `drink` |
+| `sound` | `boolean` | `false` | `sound` |
+| `messages` | `string[]` | `[]` | — (propriété uniquement) |
+| `defaultMessages` | `boolean` | `true` | — (propriété uniquement) |
+| `theme` | `LithaTheme` (objet) | `{}` | — (propriété uniquement) |
+
+### Méthodes
+
+| Méthode | Description |
+|---|---|
+| `show(): void` | Démarre un chargement, progression à 0, après `show-delay`. Sans effet pendant le chargement (`pending`, `brewing`). Pendant l'état final ou la fermeture : **remplacement** ; le chargement en cours se termine par `litha-close` (`reason: "replaced"`), puis un nouveau chargement démarre aussitôt à 0, **sans** `show-delay`, et émet `litha-show`. |
+| `setProgress(n: number): void` | Fixe la progression (règles de l'attribut `progress`). Atteindre 100 appelle `finish()`. En mode `auto`, le premier appel passe en mode déterminé sans recul. |
+| `finish(): void` | Complète le verre et passe à l'état « Bon café ☕ ». |
+| `fail(message?: string): void` | Passe à l'état erreur, avec un message bienveillant (texte par défaut ou `message`). `litha-error` reçoit `{ error: message }` (`undefined` sans message). |
+| `close(): void` | Ferme la fenêtre en fondu ; `litha-close` avec `reason: "api"`. Pendant le chargement : fondu immédiat, sans état prêt. Avant `show-delay` : rien ne s'affiche, `litha-close` (`reason: "api"`) est émis, jamais `litha-show`. |
+
+### Événements DOM
+
+`CustomEvent` avec `bubbles: true` et `composed: true`.
+
+| Événement | Moment | `detail` |
+|---|---|---|
+| `litha-show` | La fenêtre devient visible (après `show-delay`). | — |
+| `litha-progress` | Mode déterminé : à chaque valeur acceptée. Mode indéterminé ou auto : seulement quand le pourcentage entier affiché change (au plus une fois par image). | `{ progress: number }` |
+| `litha-ready` | Le café est prêt (100 %). | — |
+| `litha-error` | `fail()` est appelé, ou la promesse de `wrap()` est rejetée. | `{ error: unknown }` |
+| `litha-cancel` | Échap pendant le chargement, avec `dismissible`. | — |
+| `litha-close` | La fenêtre est fermée, ou le chargement s'est terminé sans rien afficher. | `{ reason: LithaCloseReason }` |
+
+`detail.error` : pour `wrap()`, la raison du rejet (le **premier** échec si plusieurs
+opérations échouent) ; pour `fail(message?)`, le message passé, ou `undefined`.
+
+`detail.reason` de `litha-close`, de type
+`LithaCloseReason = "auto" | "user" | "cancel" | "api" | "replaced" | "early"` :
+
+| `reason` | Cas |
+|---|---|
+| `"auto"` | Fermeture automatique (`auto-close`). |
+| `"user"` | Bouton « Fermer », ou Échap à l'état final. |
+| `"cancel"` | Échap pendant le chargement, avec `dismissible` (après `litha-cancel`). |
+| `"api"` | Appel de `close()` (ou retrait de l'attribut `open`), y compris avant `show-delay`. |
+| `"replaced"` | Un nouveau chargement (`show()` ou `wrap()`) a remplacé celui-ci pendant l'état final ou la fermeture. |
+| `"early"` | `finish()` ou `fail()` avant `show-delay` : rien n'a été affiché. |
+
+Règles :
+
+- Chaque chargement affiché émet exactement **un** `litha-show` et **un** `litha-close`.
+- Un chargement terminé avant `show-delay` émet un `litha-close` (`"early"` ou `"api"`), et
+  jamais `litha-show`.
+- Le retrait de l'élément du DOM n'émet **aucun** événement.
+
+## Classe `LithaLoader`
+
+`LithaLoader` crée et pilote un `<litha-coffee-loader>`, puis retire l'élément qu'il a
+créé après `litha-close`, sauf avec `reason: "replaced"` : le nouveau chargement réutilise
+alors la même fenêtre.
+
+```ts
+new LithaLoader(options?: LithaLoaderOptions)
+```
+
+Méthodes : `show()`, `setProgress(n)`, `finish()`, `fail(message?)`, `close()` (mêmes règles
+que l'élément). Statique : `LithaLoader.wrap(promise, options?)`.
+
+### Options
+
+| Option | Type | Défaut | Description |
+|---|---|---|---|
+| `mode` | `"auto" \| "determinate" \| "indeterminate"` | `"auto"` | Attribut `mode`. |
+| `showDelay` | `number` (ms) | `300` | Attribut `show-delay`. |
+| `minDuration` | `number` (ms) | `1000` | Attribut `min-duration`. |
+| `readyDuration` | `number` (ms) | `1200` | Attribut `ready-duration`. |
+| `autoClose` | `boolean` | `false` | Attribut `auto-close`. |
+| `dismissible` | `boolean` | `false` | Attribut `dismissible`. |
+| `lang` | `"fr" \| "en"` | `"fr"` | Attribut `lang`. |
+| `drink` | `"espresso" \| "long" \| "cappuccino"` | `"espresso"` | Attribut `drink` (F16). |
+| `sound` | `boolean` | `false` | Attribut `sound` (F18). |
+| `theme` | `LithaTheme` | `{}` | Objet converti en variables `--litha-*` sur l'hôte (voir Personnalisation). |
+| `messages` | `string[]` | `[]` | Messages ajoutés à la rotation (par exemple liés au sujet national). |
+| `defaultMessages` | `boolean` | `true` | `false` retire les messages par défaut (RSE et humoristiques). |
+| `waitForClose` | `boolean` | `false` | Pour `wrap()`, propre à chaque appel : la promesse retournée se règle après le `litha-close` de son chargement, et non dès la fin de l'opération. |
+| `onShow` | `() => void` | — | Appelé avec `litha-show`. |
+| `onReady` | `() => void` | — | Appelé avec `litha-ready`. |
+| `onError` | `(error: unknown) => void` | — | Appelé avec `litha-error`, avec la même valeur que `detail.error`. |
+| `onCancel` | `() => void` | — | Appelé avec `litha-cancel`. |
+| `onClose` | `() => void` | — | Appelé avec `litha-close`. |
+
+Les callbacks sont appelés **en plus** des événements DOM, et non à leur place.
+
+### `LithaLoader.wrap(promise, options?)`
+
+```ts
+LithaLoader.wrap<T>(promise: Promise<T>, options?: LithaLoaderOptions): Promise<T>
+```
+
+- Affiche le loader autour d'une opération asynchrone. Résolue → `finish()` ; rejetée →
+  `fail()` (événement `litha-error`).
+- La promesse retournée se règle **dès la fin de l'opération**, avec le résultat ou l'erreur
+  propagée ; la fenêtre termine son animation par-dessus la page. Avec `waitForClose: true`,
+  elle se règle après la fermeture.
+- Rien ne s'affiche si l'opération se termine avant `show-delay`.
+- Plusieurs `wrap()` simultanés **partagent une seule fenêtre** : elle passe à l'état final
+  quand la **dernière** opération se termine, « erreur » si au moins une a échoué. Si
+  plusieurs échouent, l'état erreur montre le **premier** échec (`detail.error`).
+- Les options du **premier** `wrap()` d'un chargement s'appliquent ; celles des appels
+  suivants sont ignorées, sauf `waitForClose`, propre à chaque appel.
+- Chaque promesse retournée se règle avec **son propre** résultat ou **sa propre** erreur.
+- L'état erreur de `wrap()` affiche le message d'erreur par défaut ; la raison du rejet est
+  transmise dans `detail.error` et à `onError`.
+- `wrap()` pendant l'état final ou la fermeture : remplacement, comme `show()`
+  (`litha-close` avec `reason: "replaced"`, puis nouveau chargement sans `show-delay`).
+- Si l'élément est retiré du DOM, aucun événement n'est émis ; les promesses avec
+  `waitForClose: true` cessent d'attendre la fermeture et se règlent dès que leur opération
+  est terminée.
+- L'annulation par Échap (`dismissible`) n'interrompt pas l'opération : sa promesse se règle
+  normalement.
+
+## Cas limites
+
+Repris du cahier des charges §5.4 :
+
+- `finish()` ou `fail()` avant la fin de `show-delay` : rien ne s'affiche ; `litha-ready`
+  (ou `litha-error`) puis `litha-close` (`reason: "early"`) sont émis, mais **pas**
+  `litha-show`.
+- `close()` avant la fin de `show-delay` : rien ne s'affiche ; `litha-close`
+  (`reason: "api"`) est émis, jamais `litha-show`.
+- `show()` pendant le chargement (`pending` ou `brewing`) : sans effet.
+- `show()` pendant l'état final (prêt ou erreur) ou la fermeture : le chargement en cours se
+  termine par `litha-close` (`reason: "replaced"`), puis un nouveau chargement démarre
+  aussitôt à 0, **sans** `show-delay`, et émet `litha-show`.
+- `close()` pendant le chargement : fondu immédiat, sans état prêt.
+- Plusieurs `wrap()` : la fenêtre passe à l'état final quand la **dernière** opération se
+  termine ; si au moins une a échoué, l'état final est « erreur » et montre le **premier**
+  échec. Options du premier `wrap()` du chargement, sauf `waitForClose`, propre à chaque
+  appel ; chaque promesse se règle avec son propre résultat ou sa propre erreur.
+- `wrap()` pendant l'état final ou la fermeture : même remplacement que `show()`.
+- Retrait de l'élément du DOM à tout moment : nettoyage complet des timers et listeners,
+  aucun événement émis ; les promesses de `wrap()` avec `waitForClose: true` se règlent dès
+  que leur opération est terminée.
+- Chaque chargement affiché émet exactement un `litha-show` et un `litha-close`.
+
+## Personnalisation
+
+### Variables CSS `--litha-*`
+
+À définir sur l'élément (ou un ancêtre). Valeurs par défaut et contrastes : `docs/design.md`.
+Ce sont des **valeurs par défaut à ajuster**, et non une charte officielle.
+
+| Variable | Rôle |
+|---|---|
+| `--litha-primary` | Corps de la machine, fond du bouton « Fermer » |
+| `--litha-on-primary` | Texte sur `--litha-primary` (nom « Litha Espresso », bouton) |
+| `--litha-machine-stroke` | Contour de la machine et du bouton (utile en thème sombre) |
+| `--litha-bg` | Fond de la fenêtre |
+| `--litha-surface` | Fond de la scène (machine et verre) |
+| `--litha-text` | Texte (titre, messages) |
+| `--litha-coffee` | Café (espresso, cappuccino) |
+| `--litha-coffee-long` | Café long |
+| `--litha-crema` | Crème |
+| `--litha-milk-foam` | Mousse de lait (cappuccino) |
+| `--litha-cocoa` | Fine couche de cacao sur la mousse (cappuccino) |
+| `--litha-steel` | Pièces métalliques (groupe, bec) |
+| `--litha-tray` | Égouttoir |
+| `--litha-glass-stroke` | Contour du verre |
+| `--litha-power-light` | Anneau lumineux de mise en marche |
+| `--litha-success` | Texte « Bon café ☕ » |
+| `--litha-error` | Texte et pictogramme de l'état erreur |
+| `--litha-focus` | Anneau de focus |
+| `--litha-font` | Pile de polices système (aucune police externe) |
+
+Une variable définie par l'intégrateur s'applique aux deux thèmes. Pour un thème sombre
+personnalisé, la redéfinir dans sa propre règle `@media (prefers-color-scheme: dark)`.
+
+### `::part()`
+
+Six parties exposées : `dialog`, `machine`, `glass`, `coffee`, `message`, `close-button`.
+
+```css
+litha-coffee-loader::part(dialog) { border-radius: 1rem; }
+litha-coffee-loader::part(close-button) { font-weight: 600; }
+```
+
+### Option `theme`
+
+Objet dont chaque clé camelCase devient une variable `--litha-*` en kebab-case sur l'hôte
+(`primary` → `--litha-primary`, `onPrimary` → `--litha-on-primary`, `milkFoam` →
+`--litha-milk-foam`…).
+
+```js
+const loader = new LithaLoader({
+  theme: { primary: "#005C35", onPrimary: "#FFFFFF" },
+});
+```
+
+### Messages
+
+- Par défaut : 4 messages RSE et 4 messages humoristiques, en fr et en (textes exacts dans
+  `docs/design.md`), changés toutes les 3000 ms et non annoncés aux lecteurs d'écran.
+- `messages` **ajoute** des messages ; `defaultMessages: false` retire les messages par
+  défaut.
+
+## Exemples
+
+### HTML seul
+
+```html
+<script type="module">
+  import "https://cdn.jsdelivr.net/npm/@brahimelghalawi/litha-coffee-loader/dist/litha-coffee-loader.js";
+</script>
+
+<litha-coffee-loader id="loader" auto-close mode="determinate"></litha-coffee-loader>
+
+<script type="module">
+  const loader = document.getElementById("loader");
+  loader.addEventListener("litha-ready", () => console.log("Bon café !"));
+  loader.show();
+  loader.setProgress(60);
+  loader.setProgress(100); // appelle finish()
+</script>
+```
+
+### JavaScript avec `LithaLoader`
+
+```js
+import { LithaLoader } from "@brahimelghalawi/litha-coffee-loader";
+
+const loader = new LithaLoader({
+  autoClose: true,
+  lang: "fr",
+  messages: ["Préparation de vos données…"],
+  theme: { primary: "#005C35" },
+  onReady: () => console.log("Bon café !"),
+});
+loader.show();
+loader.setProgress(60);
+loader.finish();
+```
+
+### `wrap()`
+
+```js
+import { LithaLoader } from "@brahimelghalawi/litha-coffee-loader";
+
+// Usage le plus simple
+const data = await LithaLoader.wrap(fetch("/api/data").then((r) => r.json()));
+
+// Attendre la fermeture de la fenêtre avant de continuer
+await LithaLoader.wrap(saveForm(), { waitForClose: true, autoClose: true });
+
+// Erreur propagée : l'état « erreur » s'affiche et la promesse est rejetée
+try {
+  await LithaLoader.wrap(fetch("/api/ko").then((r) => { if (!r.ok) throw new Error(r.statusText); }));
+} catch (error) {
+  console.error(error);
+}
+```
+
+### CDN (IIFE)
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@brahimelghalawi/litha-coffee-loader"></script>
+<script>
+  // global : LithaCoffeeLoader
+  const { LithaLoader } = LithaCoffeeLoader;
+  LithaLoader.wrap(fetch("/api/data"));
+</script>
+```
+
+L'URL sans chemin sert le fichier du champ `jsdelivr` de `package.json`
+(`dist/litha-coffee-loader.iife.js`). En production, figer la version :
+`…/@brahimelghalawi/litha-coffee-loader@0.1.0`.
+
+### React
+
+Avant React 19, les propriétés objet (`messages`, `theme`) et les événements passent par une
+`ref`. Cette écriture fonctionne aussi avec React 19.
+
+```jsx
+import { useEffect, useRef } from "react";
+import "@brahimelghalawi/litha-coffee-loader";
+
+export function CoffeeLoader({ onReady }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    el.messages = ["Chargement de vos données…"];
+    el.theme = { primary: "#005C35" };
+    el.addEventListener("litha-ready", onReady);
+    return () => el.removeEventListener("litha-ready", onReady);
+  }, [onReady]);
+
+  return <litha-coffee-loader ref={ref} auto-close lang="fr" />;
+}
+```
+
+Pour le cas courant, `LithaLoader.wrap()` dans un gestionnaire d'événement évite toute
+balise : `await LithaLoader.wrap(fetchData())`.
+
+### Vue
+
+```vue
+<script setup>
+import "@brahimelghalawi/litha-coffee-loader";
+const messages = ["Chargement de vos données…"];
+const onReady = () => console.log("Bon café !");
+</script>
+
+<template>
+  <litha-coffee-loader auto-close lang="fr" :messages.prop="messages" @litha-ready="onReady" />
+</template>
+```
+
+Déclarer la balise comme élément personnalisé dans la configuration du compilateur Vue :
+`compilerOptions.isCustomElement: (tag) => tag.startsWith("litha-")`.
+
+### Angular
+
+```ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
+import "@brahimelghalawi/litha-coffee-loader";
+
+@Component({
+  selector: "app-coffee-loader",
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <litha-coffee-loader auto-close lang="fr" [messages]="messages" (litha-ready)="onReady()">
+    </litha-coffee-loader>
+  `,
+})
+export class CoffeeLoaderComponent {
+  messages = ["Chargement de vos données…"];
+  onReady() { console.log("Bon café !"); }
+}
+```
+
+Ces exemples n'ajoutent aucune dépendance au paquet.
+
+## Fonctionnalités non définies
+
+- **Easter egg (F17)** et **langue arabe (F15)** : décisions ouvertes ; aucune API pour
+  l'instant.

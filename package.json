@@ -1,0 +1,39 @@
+{
+  "name": "@brahimelghalawi/litha-coffee-loader",
+  "version": "0.1.0",
+  "description": "Loader web en forme de machine à café Litha Espresso qui remplit un verre de café dans une fenêtre modale.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/litha-coffee-loader.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "module": "./dist/litha-coffee-loader.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/litha-coffee-loader.iife.js",
+  "jsdelivr": "./dist/litha-coffee-loader.iife.js",
+  "sideEffects": [
+    "./dist/litha-coffee-loader.js",
+    "./dist/litha-coffee-loader.iife.js"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "size": "node scripts/size.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "happy-dom": "21.0.4",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
