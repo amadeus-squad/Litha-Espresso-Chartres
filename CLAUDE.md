@@ -95,7 +95,8 @@ Deux API sont proposées, l'une au-dessus de l'autre :
   - Chaque chargement affiché émet exactement un `litha-show` et un `litha-close`. Le retrait
     de l'élément du DOM n'émet aucun événement.
 - **Callbacks `LithaLoader`** : `onShow`, `onReady`, `onError`, `onCancel`, `onClose`. Ils sont
-  appelés en plus des événements DOM, et non à leur place.
+  appelés en plus des événements DOM, et non à leur place. `onError(error)` reçoit
+  `detail.error` et `onClose(reason: LithaCloseReason)` reçoit `detail.reason`.
 - **Options `LithaLoader`** : tous les attributs en camelCase (`mode`, `showDelay`,
   `minDuration`, `readyDuration`, `autoClose`, `dismissible`, `lang`, `drink`, `sound`),
   plus `theme`, `messages`, `defaultMessages`, `waitForClose` (pour `wrap`) et les callbacks.

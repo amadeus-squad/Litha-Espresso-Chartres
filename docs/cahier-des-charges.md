@@ -127,7 +127,7 @@ garde le numéro 19 pour ne pas décaler la numérotation existante.
 | Code | Exigence |
 |---|---|
 | F12 | **Messages rotatifs** (toutes les 3 s), en deux catégories : **RSE** (fondés uniquement sur les 4 faits du §1) et **humoristiques** (autorisés s'ils n'affirment rien sur l'entreprise) ; 4 + 4 messages par défaut (fr/en) ; `messages` ajoute des messages (ex. sujet national) ; `defaultMessages: false` retire les messages par défaut |
-| F13 | **Événements et callbacks** : événements DOM `litha-show`, `litha-progress`, `litha-ready`, `litha-error`, `litha-cancel`, `litha-close` ; callbacks `onShow`, `onReady`, `onError`, `onCancel`, `onClose` (en plus des événements) |
+| F13 | **Événements et callbacks** : événements DOM `litha-show`, `litha-progress`, `litha-ready`, `litha-error`, `litha-cancel`, `litha-close` ; callbacks `onShow`, `onReady`, `onError`, `onCancel`, `onClose` (en plus des événements ; `onError(error)` reçoit `detail.error`, `onClose(reason)` reçoit `detail.reason`) |
 | F14 | **Annulation** : avec `dismissible`, Échap pendant le chargement émet `litha-cancel` puis ferme la fenêtre (l'opération surveillée n'est pas interrompue) |
 | F15 | **Langues** : `fr` (défaut) et `en` ; `ar` avec `dir="rtl"` **[Décision ouverte]** |
 

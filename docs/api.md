@@ -138,7 +138,7 @@ que l'élément). Statique : `LithaLoader.wrap(promise, options?)`.
 | `onReady` | `() => void` | — | Appelé avec `litha-ready`. |
 | `onError` | `(error: unknown) => void` | — | Appelé avec `litha-error`, avec la même valeur que `detail.error`. |
 | `onCancel` | `() => void` | — | Appelé avec `litha-cancel`. |
-| `onClose` | `() => void` | — | Appelé avec `litha-close`. |
+| `onClose` | `(reason: LithaCloseReason) => void` | — | Appelé avec `litha-close`, avec la même valeur que `detail.reason`. |
 
 Les callbacks sont appelés **en plus** des événements DOM, et non à leur place.
 

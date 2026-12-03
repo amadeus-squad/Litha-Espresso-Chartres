@@ -148,7 +148,8 @@ Type : `LithaCloseReason = "auto" | "user" | "cancel" | "api" | "replaced" | "ea
 | `"early"` | `finish()` ou `fail()` avant `show-delay` : rien n'a été affiché. |
 
 Si un remplacement survient pendant le fondu, la raison émise est `"replaced"` : un
-chargement n'émet qu'un seul `litha-close`.
+chargement n'émet qu'un seul `litha-close`. Avec `LithaLoader`, la même raison est transmise
+au callback `onClose(reason)`, comme `onError(error)` reçoit `detail.error`.
 
 ### Règles complémentaires
 
@@ -247,9 +248,3 @@ Implémentée dans `loader/shared-window.ts`. Il n'y a **jamais deux fenêtres v
 jsdom est exclu (pas de `HTMLDialogElement.showModal()`). Le comportement natif du
 `<dialog>` (page inerte, focus, Échap) se vérifie à la main sur la démo, dans Chrome,
 Firefox et Safari.
-
-## Points ouverts
-
-1. **Callback `onClose`** : reçoit-il la raison de fermeture (`onClose(reason)`), comme
-   `onError(error)` reçoit l'erreur ? Les décisions actuelles ne le précisent pas ;
-   `docs/api.md` garde `onClose(): void`.
