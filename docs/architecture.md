@@ -34,7 +34,7 @@
 | Fichier | Rôle | Exigences |
 |---|---|---|
 | `index.ts` | Entrée publique : ré-exporte l'élément, `LithaLoader` et les types ; enregistre `<litha-coffee-loader>` de façon protégée. | F1–F19 |
-| `core/constants.ts` | Nom de balise, noms d'événements, valeurs par défaut (`show-delay` 300 ms, `min-duration` 1000 ms, `ready-duration` 1200 ms, rotation 3000 ms), τ = 3000 ms, plafond 90 %. | F4, F10, F12, F13 |
+| `core/constants.ts` | Nom de balise, noms d'événements, valeurs par défaut (`show-delay` 300 ms, `min-duration` 1000 ms, `ready-duration` 1200 ms, rotation 3000 ms), τ = 3000 ms, plafond 90 %, fondu `FADE_MS` = 250 ms (0 avec `prefers-reduced-motion`). | F4, F10, F12, F13 |
 | `core/progress.ts` | Bornage 0–100, valeurs non numériques ignorées, non-recul dans un même chargement, courbe `90 × (1 − e^(−t/τ))`, passage auto → déterminé sans recul. | F3–F6 |
 | `core/scheduler.ts` | Machine d'états `idle → pending → brewing → ready \| error → closing → closed`, anti-flash, calcul de l'heure de fermeture automatique, étapes de la scène. | F7, F8, F10, F11, F14 |
 | `core/messages.ts` | Textes par défaut fr/en : messages RSE et humoristiques (4 + 4), « Bon café ☕ », erreur, « Fermer », textes ARIA. | F7, F11, F12, F15 |
@@ -67,6 +67,31 @@ Vérifiées par `tests/architecture.test.ts`, qui analyse les `import`, `export 
 | tout `src/` | — | **tout paquet externe** (zéro dépendance d'exécution) |
 | `demo/*.ts` | **`src/index.ts` uniquement** | tout autre fichier de `src/` |
 | `package.json` | — | toute entrée dans `dependencies` (seules les `devDependencies` sont permises) |
+
+## Règles de `core/`
+
+Règles suivies par `core/` (étape 4), que la vue, `a11y/` et `loader/` doivent respecter :
+
+- **Injection des paramètres** : les fichiers de `core/` ne s'importent pas entre eux.
+  `progress.ts` reçoit τ et le plafond, `scheduler.ts` reçoit les délais et la durée du
+  fondu ; la vue les lit dans `constants.ts`. Les unions (états, raisons, événements,
+  modes, langues, boissons) sont redéclarées localement ; `tests/core/constants.test.ts`
+  vérifie qu'elles restent identiques à `constants.ts`.
+- **Temps injecté** : aucune fonction de `core/` ne lit l'heure ; la vue passe `now` (ms) et
+  envoie `{ type: "tick" }` au scheduler à chaque échéance qu'il renvoie.
+- **`setProgress` en mode `"indeterminate"`** : ignoré ; seul `finish()` complète le verre.
+- **Mode auto** : le premier `setProgress` **numérique** fait passer en mode déterminé, même
+  si sa valeur est inférieure au niveau atteint ; le niveau reste alors au maximum atteint.
+- **Valeur égale** à la valeur actuelle : acceptée, mais sans changement, donc sans
+  `litha-progress`.
+- **`min-duration`** ne s'applique qu'à la fermeture automatique (`max(…)`) ; les fermetures
+  explicites (`close()`, bouton « Fermer », Échap) sont immédiates.
+- **Pourcentage entier** en mode indéterminé ou auto : `Math.floor` (100 jamais affiché
+  avant `finish()`) ; `aria-valuetext` et les annonces arrondissent au plus proche.
+- **Rotation des messages** : messages personnalisés d'abord, puis messages par défaut
+  alternés RSE / humour en commençant par un message RSE ; avec `defaultMessages: false`,
+  seuls les messages personnalisés restent.
+- **Fondu** : `FADE_MS` = 250 ms ; la vue passe 0 avec `prefers-reduced-motion`.
 
 ## Compatibilité SSR
 

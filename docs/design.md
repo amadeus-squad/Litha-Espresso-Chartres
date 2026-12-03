@@ -231,7 +231,7 @@ Seules les couches et les couleurs changent ; le timing est identique.
 - Pas de boucle : ni vapeur animée, ni grains qui tombent, ni gouttes répétées.
 - Le niveau du verre suit toujours la progression (c'est l'information), avec des
   transitions courtes.
-- Messages changés sans animation ; fondu de fermeture court.
+- Messages changés sans animation ; pas de fondu de fermeture (durée 0).
 - Pas de célébration animée : l'état prêt s'affiche directement.
 
 ## Responsive (F19)
@@ -259,6 +259,7 @@ Seules les couches et les couleurs changent ; le timing est identique.
 | τ (mode indéterminé) | 3000 ms | `90 × (1 − e^(−t/τ))` : ≈ 57 % à 3 s, ≈ 73 % à 5 s, ≈ 78 % à 6 s, ≈ 86 % à 9 s ; plafond 90 %. |
 | Rotation des messages | 3000 ms | Changement du message affiché. |
 | Fermeture automatique | `max(visible + min-duration, final + ready-duration)` | — |
+| Fondu de fermeture (`FADE_MS`) | 250 ms | 0 avec `prefers-reduced-motion`. |
 
-Les durées du fondu, de la célébration et des détails de la scène ne sont pas fixées par le
+Les durées de la célébration et des détails de la scène ne sont pas fixées par le
 cahier des charges ; elles seront définies à l'étape de la vue.
