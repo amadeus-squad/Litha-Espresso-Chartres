@@ -11,7 +11,6 @@ import {
   FADE_MS,
   INDETERMINATE_CAP,
   LANGS,
-  MESSAGE_ROTATION_MS,
   MILESTONES,
   MODES,
   PROGRESS_MAX,
@@ -59,7 +58,7 @@ describe("constants", () => {
     expect(DEFAULTS).toEqual({
       showDelay: 300,
       minDuration: 1000,
-      readyDuration: 1200,
+      readyDuration: 1600,
       mode: "auto",
       lang: "fr",
       drink: "espresso",
@@ -69,7 +68,6 @@ describe("constants", () => {
   it("durées et bornes", () => {
     expect(TAU_MS).toBe(3000);
     expect(INDETERMINATE_CAP).toBe(90);
-    expect(MESSAGE_ROTATION_MS).toBe(3000);
     expect(FADE_MS).toBe(250);
     expect(PROGRESS_MIN).toBe(0);
     expect(PROGRESS_MAX).toBe(100);

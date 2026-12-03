@@ -1,77 +1,93 @@
-// Rôle : textes par défaut fr/en : messages rotatifs RSE (4 faits uniquement) et
-// humoristiques (4 + 4), « Bon café ☕ », message d'erreur bienveillant.
+// Rôle : textes par défaut fr/en : message unique de l'écran LCD, faits RSE exportés
+// (CSR_MESSAGES, 4 faits uniquement), « Bon café ☕ », message d'erreur bienveillant.
 // Imports autorisés : aucun (core/ est pur, ni DOM ni timer).
 // Exigences : F7, F11, F12, F15.
 
-// Textes exacts de docs/design.md. Messages RSE fondés UNIQUEMENT sur les 4 faits du cahier
-// des charges (§1) ; messages humoristiques sans affirmation sur l'entreprise.
+// Textes exacts de docs/design.md. Le message par défaut est humoristique et n'affirme rien
+// sur l'entreprise ; les messages RSE sont fondés UNIQUEMENT sur les 4 faits du cahier des
+// charges (§1) et fournis à l'intégrateur via CSR_MESSAGES.
 
 export type Lang = "fr" | "en";
 
 export interface MessageCatalog {
-  /** Titre de la fenêtre (cible de aria-labelledby). */
+  /** Titre accessible de la fenêtre (cible de aria-labelledby, visuellement masqué). */
   readonly title: string;
-  /** Nom écrit sur la machine. */
+  /** Nom écrit sur la machine et sur le verre. */
   readonly brand: string;
-  /** Texte affiché à l'état prêt. */
+  /** Texte visible sous la machine pendant le chargement (identique en fr et en). */
+  readonly loading: string;
+  /** Message par défaut de l'écran LCD (défile une fois). */
+  readonly message: string;
+  /** Version courte du message par défaut (écran LCD, prefers-reduced-motion). */
+  readonly messageShort: string;
+  /** Titre de l'état prêt. */
   readonly ready: string;
+  /** Sous-titre de l'état prêt. */
+  readonly readySubtitle: string;
   /** Annonce de l'état prêt (sans l'émoji décoratif). */
   readonly readyAnnouncement: string;
   /** Message d'erreur affiché et annoncé. */
   readonly error: string;
   /** Libellé du bouton « Fermer ». */
   readonly close: string;
-  /** 4 messages RSE. */
-  readonly csr: readonly string[];
-  /** 4 messages humoristiques. */
-  readonly humor: readonly string[];
+  /** Écran LCD à l'état prêt. */
+  readonly lcdReady: string;
+  /** Écran LCD à l'état erreur. */
+  readonly lcdError: string;
 }
 
 /** Espace insécable (U+00A0), avant « : » et « % » en français. */
-const NBSP = " ";
+const NBSP = "\u00A0";
 
 export const MESSAGES: Readonly<Record<Lang, MessageCatalog>> = {
   fr: {
     title: "Préparation de votre café",
     brand: "Litha Espresso",
+    loading: "Loading",
+    message: "Le café infuse, vos données aussi.",
+    messageShort: "Ça infuse…",
     ready: "Bon café ☕",
+    readySubtitle: "Prêt à être dégusté",
     readyAnnouncement: "Bon café",
     error: "Oups, le café a débordé… Le chargement a échoué.",
     close: "Fermer",
-    csr: [
-      "Litha Espresso torréfie son café aux granulés de bois.",
-      "Litha Espresso utilise des emballages biosourcés.",
-      "Litha Espresso rémunère équitablement les producteurs.",
-      "Le café de Litha Espresso voyage en voilier-cargo.",
-    ],
-    humor: [
-      "On moud les octets, ça arrive…",
-      "Le café infuse, vos données aussi.",
-      `Patience${NBSP}: un bon espresso ne se presse pas.`,
-      "Le temps d'une gorgée, et c'est prêt.",
-    ],
+    lcdReady: "READY",
+    lcdError: "ERROR",
   },
   en: {
     title: "Preparing your coffee",
     brand: "Litha Espresso",
+    loading: "Loading",
+    message: "The coffee is brewing, and so is your data.",
+    messageShort: "Brewing…",
     ready: "Enjoy your coffee ☕",
+    readySubtitle: "Ready to enjoy",
     readyAnnouncement: "Enjoy your coffee",
     error: "Oops, the coffee spilled… Loading failed.",
     close: "Close",
-    csr: [
-      "Litha Espresso roasts its coffee with wood pellets.",
-      "Litha Espresso uses bio-based packaging.",
-      "Litha Espresso pays producers fairly.",
-      "Litha Espresso's coffee travels by cargo sailboat.",
-    ],
-    humor: [
-      "Grinding the bytes, almost there…",
-      "The coffee is brewing, and so is your data.",
-      "Patience: a good espresso can't be rushed.",
-      "Just one sip, and it's ready.",
-    ],
+    lcdReady: "READY",
+    lcdError: "ERROR",
   },
 };
+
+/** Les 4 faits RSE (un message par fait), à passer dans `messages` si on veut les afficher. */
+export const CSR_MESSAGES: Readonly<Record<Lang, readonly string[]>> = {
+  fr: [
+    "Litha Espresso torréfie son café aux granulés de bois.",
+    "Litha Espresso utilise des emballages biosourcés.",
+    "Litha Espresso rémunère équitablement les producteurs.",
+    "Le café de Litha Espresso voyage en voilier-cargo.",
+  ],
+  en: [
+    "Litha Espresso roasts its coffee with wood pellets.",
+    "Litha Espresso uses bio-based packaging.",
+    "Litha Espresso pays producers fairly.",
+    "Litha Espresso's coffee travels by cargo sailboat.",
+  ],
+};
+
+/** Nombre de caractères visibles sur l'écran LCD sans défilement. */
+export const LCD_CHARS = 10;
 
 /** Catalogue de la langue demandée, avec repli sur le français. */
 export function getCatalog(lang: unknown): MessageCatalog {
@@ -85,27 +101,26 @@ export function fillingText(lang: unknown, percent: number): string {
 }
 
 /**
- * Liste de rotation : messages personnalisés d'abord (contexte du sujet national, visibles
- * même pour un chargement court), puis les messages par défaut alternés RSE / humour en
- * commençant par un message RSE. `useDefaults: false` ne garde que les messages personnalisés.
+ * Message unique de l'écran LCD : le premier message personnalisé non vide remplace le
+ * message par défaut ; sans message personnalisé, le défaut, sauf si `useDefaults` est faux
+ * (alors null : l'écran n'affiche que le pourcentage).
  */
-export function buildRotation(lang: unknown, custom: unknown, useDefaults: boolean): string[] {
-  const own = Array.isArray(custom)
-    ? custom.filter((m): m is string => typeof m === "string").map((m) => m.trim()).filter((m) => m !== "")
-    : [];
-  if (!useDefaults) return own;
-  const { csr, humor } = getCatalog(lang);
-  const defaults: string[] = [];
-  for (let i = 0; i < Math.max(csr.length, humor.length); i++) {
-    if (i < csr.length) defaults.push(csr[i] as string);
-    if (i < humor.length) defaults.push(humor[i] as string);
+export function lcdMessage(lang: unknown, custom: unknown, useDefaults: boolean): string | null {
+  if (Array.isArray(custom)) {
+    for (const m of custom) {
+      if (typeof m === "string" && m.trim() !== "") return m.trim();
+    }
   }
-  return [...own, ...defaults];
+  return useDefaults ? getCatalog(lang).message : null;
 }
 
-/** Message affiché après `elapsedMs` (changement toutes les `rotationMs`), ou null si la liste est vide. */
-export function messageAt(rotation: readonly string[], elapsedMs: number, rotationMs: number): string | null {
-  if (rotation.length === 0) return null;
-  const index = elapsedMs > 0 ? Math.floor(elapsedMs / rotationMs) % rotation.length : 0;
-  return rotation[index] ?? null;
+/**
+ * Version statique de l'écran LCD (prefers-reduced-motion, sans défilement) : la version
+ * courte écrite à la main pour le message par défaut, sinon le message tronqué avec « … ».
+ */
+export function lcdShort(lang: unknown, message: string): string {
+  const catalog = getCatalog(lang);
+  if (message === catalog.message) return catalog.messageShort;
+  const chars = Array.from(message);
+  return chars.length <= LCD_CHARS ? message : `${chars.slice(0, LCD_CHARS - 1).join("").trimEnd()}…`;
 }

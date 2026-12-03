@@ -3,251 +3,223 @@
 > Référence fonctionnelle : `docs/cahier-des-charges.md` (§8 scène, §9.3 accessibilité,
 > §9.6 responsive, §10 identité visuelle). Toutes les couleurs passent **uniquement** par
 > les variables `--litha-*` et restent des **valeurs par défaut à ajuster**.
+>
+> Référence visuelle : `references/litha-loader-reference.gif`, ses images clés
+> `references/frame-01-start-empty.png`, `frame-02-pouring-lcd-message.png`,
+> `frame-03-almost-full.png`, `frame-04-ready-steam.png`, et le script qui les produit,
+> `references/litha-loader-reference.py`. Ce script est la source de vérité pour les formes, les
+> positions, les couleurs et le minutage ; sa fonction `message_cloud` (nuage de message) n'est
+> pas utilisée : le design final n'a pas de nuage.
 
 ## Identité visuelle
 
-- **Aux couleurs de Litha Espresso** : corps de la machine **vert `#005C35`**, texte
-  **blanc**. Ce vert a été relevé sur le logo de l'entreprise et reste **approximatif** :
-  ce n'est **pas** une valeur officielle.
+- **Aux couleurs de Litha Espresso** : machine **verte `#005C35`**, texte **blanc**, contours
+  brun foncé `#3A2A22`, liseré doré `#E1BD8F`. Ce vert a été relevé sur le logo de
+  l'entreprise et reste **approximatif** : ce n'est **pas** une valeur officielle.
 - Le logo n'est **pas** reproduit : seul le nom « Litha Espresso » est écrit, en texte
-  simple, sur la machine.
-- Le reste de la palette (bruns, crème) sert le café et le fond.
+  simple, sur la machine et sur le verre.
+- La machine est **originale** (machine à colonne latérale) : elle s'inspire des machines
+  professionnelles sans copier un modèle existant.
 
-## Palette et tokens `--litha-*`
+## Dessin (SVG, `viewBox="76 8 328 426"`)
 
-Colonne « Origine » : **départ** = valeur de départ conservée ; **corrigée** = valeur de
-départ qui échouait au contraste et a été ajustée ; **ajoutée** = token nécessaire absent
-des valeurs de départ.
+Coordonnées du script (espace 480 × 510 ; `S = 3` n'est que l'échelle de rendu du GIF). Le
+cadrage garde la vapeur, le couvercle de la trémie et l'ombre ; les textes du bas sont en HTML.
+Le SVG n'a aucune taille fixe en pixels.
 
-### Thème clair (défaut)
-
-| Token | Valeur | Rôle | Origine |
-|---|---|---|---|
-| `--litha-primary` | `#005C35` | Corps de la machine, fond du bouton « Fermer » | départ (obligatoire) |
-| `--litha-on-primary` | `#FFFFFF` | Nom « Litha Espresso », texte du bouton | départ (obligatoire) |
-| `--litha-machine-stroke` | `#005C35` | Contour de la machine et du bouton (identique au corps en clair) | ajoutée |
-| `--litha-bg` | `#F6EFE6` | Fond de la fenêtre (crème) | départ |
-| `--litha-surface` | `#F6EFE6` | Fond de la scène | départ |
-| `--litha-text` | `#2D0E03` | Titre et messages | ajoutée (reprend le café) |
-| `--litha-coffee` | `#2D0E03` | Café (espresso, cappuccino), grains | départ |
-| `--litha-coffee-long` | `#6B3A1E` | Café long | ajoutée |
-| `--litha-crema` | `#B5742F` | Crème | **corrigée** (départ `#E39F54` : 1,97:1) |
-| `--litha-milk-foam` | `#F3E6D3` | Mousse de lait (cappuccino) | ajoutée |
-| `--litha-cocoa` | `#7B4A2A` | Fine couche de cacao sur la mousse | ajoutée |
-| `--litha-steel` | `#908781` | Pièces métalliques | départ |
-| `--litha-tray` | `#8E8682` | Égouttoir | **corrigée** (départ `#9A938F` : 2,65:1) |
-| `--litha-glass-stroke` | `#7A716B` | Contour du verre | ajoutée |
-| `--litha-power-light` | `#9BE3B5` | Anneau lumineux allumé | ajoutée |
-| `--litha-success` | `#2D794D` | Texte « Bon café ☕ » | ajoutée (vert de succès) |
-| `--litha-error` | `#8F5A1C` | Texte et pictogramme d'erreur | **corrigée** (départ `#C9822B` : 2,74:1) |
-| `--litha-focus` | `#005C35` | Anneau de focus | ajoutée |
-
-### Thème sombre (`prefers-color-scheme: dark`)
-
-| Token | Valeur | Rôle | Origine |
-|---|---|---|---|
-| `--litha-primary` | `#005C35` | Corps de la machine, fond du bouton | départ (obligatoire, inchangé) |
-| `--litha-on-primary` | `#FFFFFF` | Nom « Litha Espresso », texte du bouton | départ |
-| `--litha-machine-stroke` | `#2E8B57` | Contour de la machine et du bouton | **ajoutée pour corriger** le corps (1,95:1 sur la carte) |
-| `--litha-bg` | `#1E1714` | Fond de la fenêtre | départ |
-| `--litha-surface` | `#2A201B` | Fond de la scène (carte) | départ |
-| `--litha-text` | `#F3E9DD` | Titre et messages | départ |
-| `--litha-coffee` | `#A06C4A` | Café, grains | **corrigée** (départ `#2D0E03` : 1,12:1 sur la carte) |
-| `--litha-coffee-long` | `#B8845C` | Café long | ajoutée |
-| `--litha-crema` | `#E39F54` | Crème | départ |
-| `--litha-milk-foam` | `#F3E6D3` | Mousse de lait | ajoutée |
-| `--litha-cocoa` | `#C08A5E` | Cacao | ajoutée |
-| `--litha-steel` | `#908781` | Pièces métalliques | départ |
-| `--litha-tray` | `#9A938F` | Égouttoir | départ |
-| `--litha-glass-stroke` | `#B3AAA4` | Contour du verre | ajoutée |
-| `--litha-power-light` | `#9BE3B5` | Anneau lumineux allumé | ajoutée |
-| `--litha-success` | `#7CC49A` | Texte « Bon café ☕ » | ajoutée |
-| `--litha-error` | `#C9822B` | Texte et pictogramme d'erreur | départ |
-| `--litha-focus` | `#7CC49A` | Anneau de focus | ajoutée |
-
-`--litha-font` : pile de polices système (`system-ui, -apple-system, "Segoe UI", Roboto,
-sans-serif`), identique dans les deux thèmes ; aucune police externe.
-
-## Contrastes (WCAG AA)
-
-Seuils : **texte ≥ 4,5:1**, **éléments graphiques ≥ 3:1**. Ratios calculés avec la formule
-de luminance relative WCAG 2.x.
-
-### Thème clair
-
-| Paire | Premier plan / fond | Ratio | Seuil | Résultat |
-|---|---|---|---|---|
-| Texte / fond | `#2D0E03` / `#F6EFE6` | 15,66:1 | 4,5 | ✔ |
-| « Litha Espresso » / machine | `#FFFFFF` / `#005C35` | 8,13:1 | 4,5 | ✔ |
-| Texte du bouton / bouton | `#FFFFFF` / `#005C35` | 8,13:1 | 4,5 | ✔ |
-| Succès / fond | `#2D794D` / `#F6EFE6` | 4,66:1 | 4,5 | ✔ |
-| Erreur / fond | `#8F5A1C` / `#F6EFE6` | 5,05:1 | 4,5 | ✔ |
-| Machine / fond | `#005C35` / `#F6EFE6` | 7,13:1 | 3 | ✔ |
-| Bouton / fond | `#005C35` / `#F6EFE6` | 7,13:1 | 3 | ✔ |
-| Café / fond | `#2D0E03` / `#F6EFE6` | 15,66:1 | 3 | ✔ |
-| Crème / fond | `#B5742F` / `#F6EFE6` | 3,34:1 | 3 | ✔ |
-| Café long / fond | `#6B3A1E` / `#F6EFE6` | 8,18:1 | 3 | ✔ |
-| Cacao / fond | `#7B4A2A` / `#F6EFE6` | 6,45:1 | 3 | ✔ |
-| Mousse de lait / fond | `#F3E6D3` / `#F6EFE6` | 1,08:1 | 3 | ✖ compensé (voir ci-dessous) |
-| Acier / fond | `#908781` / `#F6EFE6` | 3,08:1 | 3 | ✔ |
-| Égouttoir / fond | `#8E8682` / `#F6EFE6` | 3,13:1 | 3 | ✔ |
-| Contour du verre / fond | `#7A716B` / `#F6EFE6` | 4,18:1 | 3 | ✔ |
-| Focus / fond | `#005C35` / `#F6EFE6` | 7,13:1 | 3 | ✔ |
-| Anneau lumineux / machine | `#9BE3B5` / `#005C35` | 5,44:1 | 3 | ✔ |
-
-### Thème sombre
-
-| Paire | Premier plan / fond | Ratio | Seuil | Résultat |
-|---|---|---|---|---|
-| Texte / fond | `#F3E9DD` / `#1E1714` | 14,74:1 | 4,5 | ✔ |
-| Texte / carte | `#F3E9DD` / `#2A201B` | 13,26:1 | 4,5 | ✔ |
-| « Litha Espresso » / machine | `#FFFFFF` / `#005C35` | 8,13:1 | 4,5 | ✔ |
-| Succès / fond | `#7CC49A` / `#1E1714` | 8,60:1 | 4,5 | ✔ |
-| Succès / carte | `#7CC49A` / `#2A201B` | 7,74:1 | 4,5 | ✔ |
-| Erreur / fond | `#C9822B` / `#1E1714` | 5,65:1 | 4,5 | ✔ |
-| Erreur / carte | `#C9822B` / `#2A201B` | 5,08:1 | 4,5 | ✔ |
-| Machine / carte | `#005C35` / `#2A201B` | 1,95:1 | 3 | ✖ compensé (voir ci-dessous) |
-| Contour machine / carte | `#2E8B57` / `#2A201B` | 3,75:1 | 3 | ✔ |
-| Contour bouton / fond | `#2E8B57` / `#1E1714` | 4,16:1 | 3 | ✔ |
-| Café / carte | `#A06C4A` / `#2A201B` | 3,59:1 | 3 | ✔ |
-| Crème / carte | `#E39F54` / `#2A201B` | 7,08:1 | 3 | ✔ |
-| Café long / carte | `#B8845C` / `#2A201B` | 4,92:1 | 3 | ✔ |
-| Cacao / carte | `#C08A5E` / `#2A201B` | 5,33:1 | 3 | ✔ |
-| Mousse de lait / carte | `#F3E6D3` / `#2A201B` | 12,92:1 | 3 | ✔ |
-| Acier / carte | `#908781` / `#2A201B` | 4,52:1 | 3 | ✔ |
-| Égouttoir / carte | `#9A938F` / `#2A201B` | 5,26:1 | 3 | ✔ |
-| Contour du verre / carte | `#B3AAA4` / `#2A201B` | 6,97:1 | 3 | ✔ |
-| Focus / fond | `#7CC49A` / `#1E1714` | 8,60:1 | 3 | ✔ |
-| Focus / carte | `#7CC49A` / `#2A201B` | 7,74:1 | 3 | ✔ |
-| Anneau lumineux / machine | `#9BE3B5` / `#005C35` | 5,44:1 | 3 | ✔ |
-
-### Corrections et compensations
-
-- **Crème (clair)** : `#E39F54` → `#B5742F` (1,97 → 3,34:1). La crème forme la surface du
-  café : c'est elle qui montre le niveau. Elle garde `#E39F54` en thème sombre (7,08:1).
-- **Égouttoir (clair)** : `#9A938F` → `#8E8682` (2,65 → 3,13:1).
-- **Erreur (clair)** : `#C9822B` → `#8F5A1C` (2,74 → 5,05:1), même teinte ambre, plus
-  sombre ; un seul token pour le texte et le pictogramme. L'ambre de départ est conservé en
-  thème sombre (5,08:1).
-- **Café (sombre)** : `#2D0E03` → `#A06C4A` (1,12 → 3,59:1) : un café très sombre
-  disparaîtrait sur la carte sombre.
-- **Machine (sombre)** : le corps **reste `#005C35`** (couleur obligatoire) ; il est entouré
-  d'un contour `--litha-machine-stroke` `#2E8B57` (3,75:1), également utilisé comme bordure
-  du bouton « Fermer ».
-- **Mousse de lait (clair)** : une mousse claire ne peut pas contraster avec un fond crème.
-  La limite visible du niveau est portée par la **couche de cacao** posée sur la mousse
-  (6,45:1) et par le contour du verre (4,18:1).
-- **Acier (clair)** : 3,08:1, conforme mais à la limite ; ne pas l'éclaircir.
-
-## Textes
-
-Espaces insécables (U+00A0) avant « : » et « % » en français. Le ☕ est décoratif
-(`aria-hidden="true"`) dans les annonces.
-
-| Élément | fr | en |
-|---|---|---|
-| Titre de la fenêtre (`aria-labelledby`) | Préparation de votre café | Preparing your coffee |
-| Nom sur la machine | Litha Espresso | Litha Espresso |
-| État prêt | Bon café ☕ | Enjoy your coffee ☕ |
-| État erreur | Oups, le café a débordé… Le chargement a échoué. | Oops, the coffee spilled… Loading failed. |
-| Bouton | Fermer | Close |
-| `aria-valuetext` (mode déterminé) | Remplissage : 60 % | Filling: 60% |
-| Annonce à 25 % | Remplissage : 25 % | Filling: 25% |
-| Annonce à 50 % | Remplissage : 50 % | Filling: 50% |
-| Annonce à 75 % | Remplissage : 75 % | Filling: 75% |
-| Annonce état prêt | Bon café | Enjoy your coffee |
-| Annonce état erreur | Oups, le café a débordé… Le chargement a échoué. | Oops, the coffee spilled… Loading failed. |
-
-### Messages RSE (fondés uniquement sur les 4 faits du cahier des charges §1)
-
-| Fait | fr | en |
-|---|---|---|
-| 1. Torréfaction aux granulés de bois | Litha Espresso torréfie son café aux granulés de bois. | Litha Espresso roasts its coffee with wood pellets. |
-| 2. Emballages biosourcés | Litha Espresso utilise des emballages biosourcés. | Litha Espresso uses bio-based packaging. |
-| 3. Rémunération équitable des producteurs | Litha Espresso rémunère équitablement les producteurs. | Litha Espresso pays producers fairly. |
-| 4. Transport par voilier-cargo | Le café de Litha Espresso voyage en voilier-cargo. | Litha Espresso's coffee travels by cargo sailboat. |
-
-### Messages humoristiques
-
-Ils n'affirment rien sur l'entreprise.
-
-| # | fr | en |
-|---|---|---|
-| 1 | On moud les octets, ça arrive… | Grinding the bytes, almost there… |
-| 2 | Le café infuse, vos données aussi. | The coffee is brewing, and so is your data. |
-| 3 | Patience : un bon espresso ne se presse pas. | Patience: a good espresso can't be rushed. |
-| 4 | Le temps d'une gorgée, et c'est prêt. | Just one sip, and it's ready. |
-
-## Machine
-
-- **Originale**, 2D à plat, inspirée des machines professionnelles, sans copier de modèle
-  existant ; SVG léger dessiné à la main, inline, avec `viewBox` et sans taille fixe en
-  pixels.
-- **Corps** vert `--litha-primary` ; **« Litha Espresso »** en texte simple blanc
-  (`--litha-on-primary`, police système), **sans logo**.
-- **Trémie** en haut, où tombent quelques **grains** (`--litha-coffee`) au démarrage.
-- **Groupe** et **bec verseur** en acier (`--litha-steel`) ; le **filet** de café coule du
-  bec vers le verre.
-- **Anneau lumineux** de mise en marche (`--litha-power-light`) qui s'allume au démarrage.
-- **Égouttoir** (`--litha-tray`) sous le verre.
-- Partie exposée : `::part(machine)`.
-
-## Verre
-
-- **Verre transparent** (pas une tasse) : gobelet **légèrement évasé** vers le haut, **fond
-  épais**, **sans anse** ; contour `--litha-glass-stroke`. Parties exposées :
-  `::part(glass)` et `::part(coffee)`.
-- **`clipPath` statique** en forme de l'intérieur du verre ; il ne bouge jamais.
-- Le **café** est un rectangle déplacé en **`translateY`** à l'intérieur du `clipPath`
-  (vide : décalé sous le verre ; plein : en place). **Pas de `scaleY`**, qui déformerait la
-  surface et la crème.
-- La **couche de crème** (ou de mousse) est solidaire du rectangle et monte avec lui.
-- Tout élément SVG transformé utilise `transform-box: fill-box` avec un `transform-origin`
-  explicite. Seuls `transform` et `opacity` sont animés.
-
-## Boissons (F16)
-
-Seules les couches et les couleurs changent ; le timing est identique.
-
-| Boisson | Couches, du bas vers le haut |
+| Partie | Description |
 |---|---|
-| `espresso` (défaut) | café `--litha-coffee` + fine couche de crème `--litha-crema` |
-| `long` | café long `--litha-coffee-long` + fine couche de crème `--litha-crema` |
-| `cappuccino` | café `--litha-coffee` + épaisse mousse de lait `--litha-milk-foam` + fine couche de cacao `--litha-cocoa` |
+| Ombre | Ellipse en dégradé radial sous le plateau (pas de flou). |
+| Trémie à grains | Bocal transparent (88 × 88) posé sur la tête, sa partie basse cachée dans la tête ; couvercle et bouton brun foncé ; reflet blanc. **Uniquement des grains** (environ 95, position et angle fixés par un générateur à graine), sans liquide ni fond brun. |
+| Tête | Rectangle arrondi (rayon 22) **sauf le coin inférieur gauche, carré** ; liseré clair en haut ; « Litha Espresso » en blanc, gras ; ligne dorée près du bas ; écran LCD sombre ; trois boutons ronds ; voyant. |
+| Jambe gauche | Dessinée **derrière** la tête : leurs bords gauches forment une seule ligne continue, sans espace (une pièce verte masque la jonction). |
+| Réservoir d'eau | Fenêtre transparente courte dans la jambe, graduations, petite goutte bleue au-dessus, reflet. Eau en deux vagues bleues. |
+| Groupe | Tête de groupe acier, porte-filtre et son manche, **un seul bec**. |
+| Plateau | Plateau vert plat (même vert que la machine) avec un liseré clair. Pas de soucoupe, de grille ni de buse vapeur. |
+| Verre | **Transparent** (blanc à 27 % d'opacité), côtés droits, fond arrondi (rayon 36), bord elliptique en 3D avec reflet, **anse** de 36 × 36 placée haut près du bord, trois bandes de lumière verticales. |
+| Boisson | Couches à surface ondulée (crème claire sur café foncé), ombrage cylindrique (bords plus sombres, droite un peu plus), petites bulles qui montent, éclaboussures où le filet touche la surface. `clipPath` statique en forme d'intérieur du verre. |
+| Étiquette du verre | « Litha Espresso » enroulé autour du cylindre (rayon 64) : chaque lettre suit une légère courbe en sourire, se comprime (`scaleX ≈ cos φ`), s'assombrit et s'estompe vers les bords ; contour crème et ombre foncée décalée pour un effet gravé, dans le vert de la machine. Transformations **calculées une fois** à la création du gabarit, jamais par image. |
+| Vapeur (état prêt) | Cinq volutes sinueuses, deux phases chacune ; traits en dégradé (transparent → blanc → transparent) en deux épaisseurs pour adoucir les bords, **sans filtre de flou**. |
+| Flaque (état erreur) | Petite ellipse de café sur le plateau, à droite du verre. |
 
-## Scène
+## Animations
 
-| Étape | Description |
-|---|---|
-| 1. Démarrage | La machine s'allume (anneau lumineux), quelques grains tombent dans la trémie, une légère vapeur s'échappe. |
-| 2. Coulée | Le filet de café coule et le verre se remplit selon la progression ; la crème (ou la mousse de lait du cappuccino) monte avec le café. |
-| 3. Attente prolongée | Messages changeants toutes les 3000 ms et détails vivants : gouttes, vapeur, grains. |
-| 4. Café prêt | Verre plein, « Bon café ☕ », célébration discrète. |
-| 5. Erreur | « Oups, le café a débordé… Le chargement a échoué. », sans effet alarmant (ni rouge vif, ni secousse). |
-| 6. Fermeture | La fenêtre disparaît en fondu d'opacité. |
+Seuls `transform` et `opacity` sont animés. Chaque élément SVG transformé a
+`transform-box: fill-box` et une origine explicite ; aucune animation ne porte sur un élément
+qui a un attribut `transform` (fill-box décalerait le centre de cet attribut).
+
+| Élément | Propriété | Comportement |
+|---|---|---|
+| Machine (tête et trémie) | `translateX` ±0,45 px | Vibration très légère pendant la coulée (cycle de 140 ms). |
+| Tas de grains | `translateY` 0 → 78 | Suit le niveau : le tas s'enfonce dans la machine, vide quand le verre est plein. |
+| Grains du bord / du centre | `translate`, `rotate` ±4° | Pendant la coulée : les grains frémissent ; ceux du centre se creusent (4 px) et tourbillonnent (1,25 s). |
+| Eau | `translateY` 0 → 64,4 | Suit le niveau ; s'arrête à 30 % de la hauteur, ne se vide jamais. Vagues en `translateX` (0,8 et 0,67 s), bulles claires qui montent (1,5 à 2,8 s). |
+| Voyant | `opacity`, `scale` | S'allume en clignotant deux fois (250 ms), puis halo qui pulse (0,9 s). |
+| Bouton du milieu | `translateY(1px)` | Enfoncé pendant la coulée. |
+| Filet | `translateY` | Pousse depuis le bec (350 ms, accélération), largeur constante ; à la fin, se détache du bec et sa queue tombe dans le verre (300 ms). Aucune oscillation. |
+| Boisson | `translateY` 75 → 0 | Suit le niveau ; apparaît (`opacity`) quand le filet atteint le fond. Mode déterminé : transition de 300 ms (100 ms avec mouvements réduits) ; mode indéterminé : `requestAnimationFrame`. |
+| Vagues de la boisson | `translateX` d'une longueur d'onde | Crème λ 64 en 1,12 s, café λ 52 en sens inverse en 0,86 s ; à l'état prêt, fondu enchaîné (1 s) vers une surface calme. |
+| Bulles, éclaboussures | `translate`, `opacity` | Bulles 3 à 5 s ; quatre gouttelettes en arc, 300 ms, décalées. |
+| Écran LCD | `translateX`, `opacity` | Message défilant (Web Animations API, 80 px/s) ; « READY » clignote (400 ms). |
+| « Loading » | `translateY(-4px)` | Trois points en vague (0,98 s, décalés de 125 ms). |
+| Verre (état prêt) | `translateY` | Petit rebond (400 ms). |
+| Reflet (état prêt) | `translateX` | Bande claire qui traverse le verre (500 ms). |
+| Vapeur (état prêt) | `translate`, `scale`, `opacity` | Monte de 70 unités en s'élargissant et en s'estompant (2,4 s, en boucle) ; apparition en 500 ms. |
+| « Bon café ☕ » | `scale` 0,52 → 1, `opacity` | Grandit et devient net avec la vapeur (550 ms). |
+| « Prêt à être dégusté » | `opacity` | Apparaît après (de 450 à 700 ms). |
+| Flaque (erreur) | `scaleX`, `opacity` | S'étale (600 ms). |
+| Fenêtre | `opacity` | Fondu d'ouverture et de fermeture (250 ms). |
 
 ### `prefers-reduced-motion: reduce`
 
-- Pas de boucle : ni vapeur animée, ni grains qui tombent, ni gouttes répétées.
-- Le niveau du verre suit toujours la progression (c'est l'information), avec des
-  transitions courtes.
-- Messages changés sans animation ; pas de fondu de fermeture (durée 0).
-- Pas de célébration animée : l'état prêt s'affiche directement.
+Aucune boucle (ni vibration, ni vagues, ni bulles, ni éclaboussures, ni vapeur, ni points),
+aucun défilement sur l'écran LCD : il alterne le pourcentage et un **message court statique**
+toutes les 3 s. Le filet apparaît sans pousser, les textes de l'état prêt s'affichent sans
+grossissement, la montée finale du café dure 100 ms et le fondu de fermeture 0 ms.
+
+## Écran LCD et textes sous la machine
+
+- **Pendant la coulée** : l'écran affiche le pourcentage entier pendant 1 s, puis le message
+  **défile une fois** de droite à gauche dans l'écran (80 px/s, environ 3,7 s pour le message
+  français), puis le pourcentage revient jusqu'à l'état prêt.
+- **Message** : un seul. Par défaut, le message humoristique ci-dessous ; le **premier**
+  message de l'option `messages` le **remplace**. `defaultMessages: false` sans message
+  personnalisé : l'écran n'affiche que le pourcentage.
+- **État prêt** : « READY » clignote. **État erreur** : « ERROR » en ambre.
+- Sous la machine : « Loading » suivi de trois points qui rebondissent en vague (même texte en
+  français et en anglais), et rien d'autre pendant le chargement.
+- Le message complet est exposé une seule fois aux technologies d'assistance par
+  `aria-describedby` sur le `<dialog>` ; il n'est jamais annoncé à répétition.
+
+## Palette et tokens `--litha-*`
+
+Chaque token est écrit `light-dark(clair, sombre)` et l'hôte porte `color-scheme: light dark` :
+le thème suit la préférence du système, et `color-scheme: light` ou `dark` sur l'élément le
+force. Sans prise en charge de `light-dark()`, seules les valeurs claires s'appliquent.
+
+| Token | Clair | Sombre | Rôle |
+|---|---|---|---|
+| `--litha-primary` | `#005C35` | `#005C35` | Machine, plateau, bouton « Fermer », étiquette du verre |
+| `--litha-primary-deep` | `#003C23` | `#003C23` | Lettres de l'étiquette vers les bords du verre |
+| `--litha-primary-hi` | `#28825A` | `#28825A` | Liserés clairs de la tête et du plateau |
+| `--litha-on-primary` | `#FFFFFF` | `#FFFFFF` | « Litha Espresso » sur la machine, texte du bouton |
+| `--litha-ink` | `#3A2A22` | `#D8C7B3` | Contours, couvercle, porte-filtre, anse |
+| `--litha-bg` | `#F7F0DC` | `#221A15` | Carte (fond de la fenêtre) |
+| `--litha-text` | `#3A2A22` | `#F3E9DD` | « Loading » et ses points |
+| `--litha-muted` | `#6B4E3A` | `#D2BFAC` | « Prêt à être dégusté » |
+| `--litha-gold` | `#E1BD8F` | `#E1BD8F` | Liseré doré de la tête |
+| `--litha-steel` | `#968C86` | `#968C86` | Tête de groupe |
+| `--litha-glass` | `rgb(255 255 255/.27)` | `rgb(255 255 255/.1)` | Verre transparent |
+| `--litha-lcd` | `#12241C` | `#12241C` | Fond de l'écran LCD |
+| `--litha-lcd-text` | `#7CE3A9` | `#7CE3A9` | Texte de l'écran LCD |
+| `--litha-lcd-error` | `#F2B35A` | `#F2B35A` | « ERROR » sur l'écran LCD |
+| `--litha-power-light` | `#7CE3A9` | `#7CE3A9` | Voyant allumé et son halo |
+| `--litha-coffee` | `#5B3A26` | `#5B3A26` | Café (espresso, cappuccino), filet, flaque |
+| `--litha-coffee-long` | `#7A4E33` | `#7A4E33` | Café long |
+| `--litha-crema` | `#A87452` | `#C99067` | Crème |
+| `--litha-milk-foam` | `#F3E6D3` | `#F3E6D3` | Mousse de lait (cappuccino) |
+| `--litha-cocoa` | `#6B3F22` | `#8A5A38` | Cacao sur la mousse (cappuccino) |
+| `--litha-success` | `#005C35` | `#7CC49A` | « Bon café ☕ » |
+| `--litha-error` | `#8F5A1C` | `#E0A050` | Message d'erreur (ambre) |
+| `--litha-focus` | `#005C35` | `#7CC49A` | Anneau de focus |
+| `--litha-backdrop` | `rgb(58 42 34/.45)` | `rgb(0 0 0/.6)` | Fond derrière la fenêtre (`::backdrop`) |
+| `--litha-font` | pile système | — | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` |
+| `--litha-font-mono` | pile système | — | `ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace` (écran LCD) |
+
+Couleurs fixes du dessin (non thémables, décoratives) : bocal `#FDFBF5`, grains `#5C361E`
+(contour `#28180E`), réservoir `#EBF4F0`, eau `#8CC8E4` et `#64AAD2`, goutte `#AAD7F0`,
+boutons `#E1E8E2`, voyant éteint `#2F4A3C`, crème de l'étiquette `#FAF5E6`.
+
+En sombre, les contours deviennent clairs (`--litha-ink`) : ils séparent la machine verte de
+la carte sombre ; le verre est moins blanc pour que le niveau de la boisson reste lisible.
+
+## Contrastes (WCAG AA)
+
+| Paire | Clair | Sombre | Seuil |
+|---|---|---|---|
+| `--litha-text` sur `--litha-bg` | 12,0:1 | 14,3:1 | 4,5:1 |
+| `--litha-muted` sur `--litha-bg` | 6,7:1 | 9,6:1 | 4,5:1 |
+| `--litha-success` sur `--litha-bg` | 7,2:1 | 8,3:1 | 4,5:1 |
+| `--litha-error` sur `--litha-bg` | 5,1:1 | 7,6:1 | 4,5:1 |
+| `--litha-on-primary` sur `--litha-primary` | 8,1:1 | 8,1:1 | 4,5:1 |
+| `--litha-lcd-text` sur `--litha-lcd` | 10,4:1 | 10,4:1 | 4,5:1 |
+| `--litha-ink` (contours) sur `--litha-bg` | 12,0:1 | 10,4:1 | 3:1 |
+| `--litha-ink` sur `--litha-primary` (contour de la machine) | — | 4,9:1 | 3:1 |
+| Surface de la boisson (crème) sur verre vide | 3,6:1 | 4,7:1 | 3:1 |
+| Cappuccino : cacao (surface) sur verre vide | 8,1:1 | — | 3:1 |
+| `--litha-focus` sur `--litha-bg` | 7,2:1 | 8,3:1 | 3:1 |
+
+## Textes
+
+Espaces insécables (U+00A0) avant « : » et « % » en français. Le ☕ est décoratif dans les
+annonces.
+
+| Élément | fr | en |
+|---|---|---|
+| Titre accessible de la fenêtre (`aria-labelledby`, masqué) | Préparation de votre café | Preparing your coffee |
+| Nom sur la machine et sur le verre | Litha Espresso | Litha Espresso |
+| Sous la machine pendant le chargement | Loading | Loading |
+| Message par défaut de l'écran LCD | Le café infuse, vos données aussi. | The coffee is brewing, and so is your data. |
+| Message court (mouvements réduits) | Ça infuse… | Brewing… |
+| Écran LCD, état prêt / erreur | READY / ERROR | READY / ERROR |
+| État prêt (titre) | Bon café ☕ | Enjoy your coffee ☕ |
+| État prêt (sous-titre) | Prêt à être dégusté | Ready to enjoy |
+| État erreur | Oups, le café a débordé… Le chargement a échoué. | Oops, the coffee spilled… Loading failed. |
+| Bouton | Fermer | Close |
+| `aria-valuetext` (mode déterminé) | Remplissage : 60 % | Filling: 60% |
+| Annonces à 25, 50 et 75 % | Remplissage : 25 % | Filling: 25% |
+| Annonce état prêt | Bon café | Enjoy your coffee |
+| Annonce état erreur | Oups, le café a débordé… Le chargement a échoué. | Oops, the coffee spilled… Loading failed. |
+
+Un message personnalisé trop long pour l'écran (plus de 10 caractères) est tronqué avec « … »
+dans la version statique (mouvements réduits) ; il défile en entier sinon.
+
+### Messages RSE (`CSR_MESSAGES`, fondés uniquement sur les 4 faits du cahier des charges §1)
+
+Ils ne s'affichent plus par défaut : l'intégrateur les passe dans `messages` (la démo le fait
+sur les pages « Menu » et « À propos »).
+
+| Fait | fr | en |
+|---|---|---|
+| Torréfaction | Litha Espresso torréfie son café aux granulés de bois. | Litha Espresso roasts its coffee with wood pellets. |
+| Emballages | Litha Espresso utilise des emballages biosourcés. | Litha Espresso uses bio-based packaging. |
+| Producteurs | Litha Espresso rémunère équitablement les producteurs. | Litha Espresso pays producers fairly. |
+| Transport | Le café de Litha Espresso voyage en voilier-cargo. | Litha Espresso's coffee travels by cargo sailboat. |
+
+## Boissons (F16)
+
+Seuls les couleurs et les couches changent, jamais le minutage. Couches du haut vers le bas :
+
+| Boisson | Couches |
+|---|---|
+| `espresso` | crème (8 unités) sur café |
+| `long` | crème (8) sur café long |
+| `cappuccino` | cacao (3) sur mousse de lait (16) sur café |
 
 ## Responsive (F19)
 
 | Cible | Disposition |
 |---|---|
-| Mobile portrait (dès **320 px** de large) | Machine et verre au-dessus, texte et bouton en dessous, en colonne. |
-| Mobile paysage de faible hauteur (ex. **640 × 360**) | Machine et texte **côte à côte**. |
+| Mobile portrait (dès **320 px** de large) | Machine au-dessus, textes et bouton en dessous, en colonne. |
+| Mobile paysage de faible hauteur (ex. **640 × 360**) | Machine et textes **côte à côte**, textes plus petits. |
 | Desktop | Colonne centrée, largeur maximale de la fenêtre. |
 
 - `<dialog>` : largeur **`min(92vw, 420px)`**, hauteur maximale **`100dvh` moins une
   marge**, aucun défilement horizontal.
-- SVG : `width: 100%`, hauteur limitée en `vh`/`dvh`.
+- SVG : `width: 100%`, hauteur limitée à `min(58dvh, 470px)` (paysage : `100dvh` moins une marge).
 - Bouton « Fermer » : au moins **44 × 44 px**.
-- Changements de mise en page par **media queries** uniquement, jamais par une animation de
-  dimensions.
+- Changements de mise en page par **media queries** uniquement.
+
+## Intégration sur n'importe quel site
+
+- Aucun style global : tout est dans le Shadow DOM ; aucun écouteur sur `document` ou
+  `window` ; écouteurs, minuteurs, `requestAnimationFrame` et animations nettoyés à la
+  fermeture et au retrait de l'élément.
+- Les propriétés héritées que le site pourrait imposer (police, couleur, interligne,
+  espacement des lettres, casse, alignement, `white-space`…) sont redéfinies sur le
+  `<dialog>`. Tailles en `px`, jamais en `rem` (le `font-size` racine du site n'a pas
+  d'effet).
+- La fenêtre s'ouvre dans la couche supérieure (`showModal()`) : aucun conflit de `z-index`.
 
 ## Durées
 
@@ -255,11 +227,15 @@ Seules les couches et les couleurs changent ; le timing est identique.
 |---|---|---|
 | `show-delay` | 300 ms | Rien ne s'affiche si l'opération se termine avant. |
 | `min-duration` | 1000 ms | Durée minimale d'affichage. |
-| `ready-duration` | 1200 ms | Durée de l'état final (prêt ou erreur) avant fermeture automatique. |
+| `ready-duration` | **1600 ms** | Durée de l'état final (prêt ou erreur) avant fermeture automatique. |
 | τ (mode indéterminé) | 3000 ms | `90 × (1 − e^(−t/τ))` : ≈ 57 % à 3 s, ≈ 73 % à 5 s, ≈ 78 % à 6 s, ≈ 86 % à 9 s ; plafond 90 %. |
-| Rotation des messages | 3000 ms | Changement du message affiché. |
 | Fermeture automatique | `max(visible + min-duration, final + ready-duration)` | — |
 | Fondu de fermeture (`FADE_MS`) | 250 ms | 0 avec `prefers-reduced-motion`. |
+| Écran LCD | 1000 ms de pourcentage, puis défilement unique à 80 px/s | Mouvements réduits : alternance toutes les 3000 ms. |
+| Apparition du filet | 350 ms | Le café apparaît quand le filet atteint le fond. |
 
-Les durées de la célébration et des détails de la scène ne sont pas fixées par le
-cahier des charges ; elles seront définies à l'étape de la vue.
+**État prêt** (temps depuis `finish()`) : le café monte à 100 % et le filet se détache
+(0–300 ms), puis le verre rebondit (300–700), le reflet le traverse (350–850), la vapeur
+apparaît (300–800, puis en boucle), « Bon café ☕ » grandit (300–850) et « Prêt à être
+dégusté » apparaît (750–1000). La séquence est complète vers **1000 ms**, ce qui laisse
+environ **600 ms** de lecture avant le fondu (`ready-duration` 1600 ms).

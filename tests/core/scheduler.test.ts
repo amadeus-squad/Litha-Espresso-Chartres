@@ -17,7 +17,7 @@ import {
 const BASE: SchedulerConfig = {
   showDelay: 300,
   minDuration: 1000,
-  readyDuration: 1200,
+  readyDuration: 1600,
   autoClose: false,
   dismissible: false,
   fadeDuration: 250,
@@ -240,19 +240,19 @@ describe("brewing → closing", () => {
 });
 
 describe("ready | error → closing : fermeture automatique (F8, F10)", () => {
-  it("fermeture à max(visible + min-duration, final + ready-duration) = 1700 ms, litha-close après le fondu (1950 ms)", () => {
+  it("fermeture à max(visible + min-duration, final + ready-duration) = 2100 ms, litha-close après le fondu (2350 ms)", () => {
     const { log } = simulate(AUTO, [[0, show], [500, finish]]);
     expect(log.map((e) => [e.t, e.type])).toEqual([
       [300, "litha-show"],
       [500, "litha-ready"],
-      [1950, "litha-close"],
+      [2350, "litha-close"],
     ]);
     expect(log[2]?.detail).toEqual({ reason: "auto" });
   });
 
-  it("échéance de fermeture exacte : 1700 ms, puis 3200 ms quand l'état final arrive tard", () => {
-    expect(reduce(reach("brewing", AUTO), finish, 500, AUTO).deadline).toBe(1700);
-    expect(reduce(reach("brewing", AUTO), finish, 2000, AUTO).deadline).toBe(3200);
+  it("échéance de fermeture exacte : 2100 ms, puis 3600 ms quand l'état final arrive tard", () => {
+    expect(reduce(reach("brewing", AUTO), finish, 500, AUTO).deadline).toBe(2100);
+    expect(reduce(reach("brewing", AUTO), finish, 2000, AUTO).deadline).toBe(3600);
   });
 
   it("min-duration l'emporte quand ready-duration est court : 1300 ms", () => {
@@ -263,19 +263,19 @@ describe("ready | error → closing : fermeture automatique (F8, F10)", () => {
   it("s'applique aussi à l'état erreur", () => {
     const { log } = simulate(AUTO, [[0, show], [500, fail("x")]]);
     expect(log.map((e) => e.type)).toEqual(["litha-show", "litha-error", "litha-close"]);
-    expect(log[2]).toMatchObject({ t: 1950, detail: { reason: "auto" } });
+    expect(log[2]).toMatchObject({ t: 2350, detail: { reason: "auto" } });
   });
 
   it("le tick avant l'échéance ne ferme pas", () => {
     const ready = reduce(reach("brewing", AUTO), finish, 500, AUTO).state;
-    expect(reduce(ready, { type: "tick" }, 1699, AUTO).state.status).toBe("ready");
-    expect(reduce(ready, { type: "tick" }, 1700, AUTO).state.status).toBe("closing");
+    expect(reduce(ready, { type: "tick" }, 2099, AUTO).state.status).toBe("ready");
+    expect(reduce(ready, { type: "tick" }, 2100, AUTO).state.status).toBe("closing");
   });
 
   it("avec un fondu nul, closing → closed dans le même tick", () => {
     const config = { ...AUTO, fadeDuration: 0 };
     const ready = reduce(reach("brewing", config), finish, 500, config).state;
-    const r = reduce(ready, { type: "tick" }, 1700, config);
+    const r = reduce(ready, { type: "tick" }, 2100, config);
     expect(r.state.status).toBe("closed");
     expect(r.events).toEqual([{ type: "litha-close", detail: { reason: "auto" } }]);
   });

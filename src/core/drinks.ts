@@ -35,11 +35,11 @@ const layer = (name: LayerName, thickness: LayerThickness, light: string, dark: 
   dark,
 });
 
-const COFFEE = layer("coffee", "base", "#2D0E03", "#A06C4A");
-const COFFEE_LONG = layer("coffee-long", "base", "#6B3A1E", "#B8845C");
-const CREMA = layer("crema", "thin", "#B5742F", "#E39F54");
+const COFFEE = layer("coffee", "base", "#5B3A26", "#5B3A26");
+const COFFEE_LONG = layer("coffee-long", "base", "#7A4E33", "#7A4E33");
+const CREMA = layer("crema", "thin", "#A87452", "#C99067");
 const MILK_FOAM = layer("milk-foam", "thick", "#F3E6D3", "#F3E6D3");
-const COCOA = layer("cocoa", "thin", "#7B4A2A", "#C08A5E");
+const COCOA = layer("cocoa", "thin", "#6B3F22", "#8A5A38");
 
 export const DRINKS: Readonly<Record<DrinkName, DrinkProfile>> = {
   espresso: { name: "espresso", layers: [COFFEE, CREMA] },

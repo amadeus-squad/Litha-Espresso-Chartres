@@ -1,2 +1,51 @@
-<!-- Rôle : page de démonstration en ligne (GitHub Pages ou Netlify) pour tester toutes les
-     options du loader, avec des extraits React, Vue et Angular. -->
+<!doctype html>
+<!-- Rôle : page de démonstration en ligne (GitHub Pages ou Netlify) : un petit site de café
+     fictif dont chaque changement de page passe par le loader. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Le Comptoir du Grain — démo de litha-coffee-loader</title>
+    <meta name="description" content="Café fictif servant de démonstration à la bibliothèque litha-coffee-loader." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./demo.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="logo" href="#/accueil">Le Comptoir du Grain</a>
+        <nav aria-label="Navigation principale">
+          <ul class="nav">
+            <li><a href="#/accueil" data-route="accueil">Accueil</a></li>
+            <li><a href="#/menu" data-route="menu">Menu</a></li>
+            <li><a href="#/commande" data-route="commande">Commande</a></li>
+            <li><a href="#/offres" data-route="offres">Offres du jour</a></li>
+            <li><a href="#/a-propos" data-route="a-propos">À propos</a></li>
+            <li><a href="#/integrer" data-route="integrer">Intégrer</a></li>
+            <li><a href="#/parametres" data-route="parametres">Paramètres</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <p id="notice" class="notice" role="status" hidden></p>
+    </div>
+
+    <main id="contenu" class="wrap page" tabindex="-1"></main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          Le Comptoir du Grain est un café <strong>fictif</strong>, créé pour la démonstration de
+          <code>@brahimelghalawi/litha-coffee-loader</code>. Chaque page est chargée par une requête
+          simulée, pendant laquelle le loader s'affiche.
+        </p>
+      </div>
+    </footer>
+
+    <litha-coffee-loader id="loader" auto-close></litha-coffee-loader>
+    <script type="module" src="./demo.ts"></script>
+  </body>
+</html>

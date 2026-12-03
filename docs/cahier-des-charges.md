@@ -9,6 +9,34 @@
 
 ---
 
+## 0. Objectif officiel du défi
+
+Texte officiel, repris tel quel :
+
+> Le résultat final doit être une bibliothèque JavaScript professionnelle permettant à n'importe quel développeur d'intégrer facilement un indicateur de chargement animé représentant une machine à café Litha Espresso dans son application web.
+>
+> L'expérience utilisateur doit être au centre de la réalisation : une animation esthétique, fluide, réaliste, légère et agréable, qui transforme un simple temps d'attente en un moment convivial autour du café.
+>
+> Le projet doit donc réunir trois dimensions essentielles :
+>
+> Design et UX/UI : une expérience visuelle originale et soignée.
+>
+> Développement technique : une bibliothèque JavaScript autonome, réutilisable et performante.
+>
+> Distribution et documentation : un paquet npm public, une démonstration accessible et une documentation complète.
+
+**Chaque étape du projet doit servir ces trois dimensions.** Le tableau ci-dessous indique
+les exigences et les livrables qui répondent à chacune ; les critères d'acceptation
+correspondants sont au §17.
+
+| Dimension | Exigences | Livrables et sections |
+|---|---|---|
+| **Design et UX/UI** : une expérience visuelle originale et soignée | F1 (modale), F2 (machine et verre), F7 (café prêt), F8 (fermeture en fondu), F10 (anti-flash), F11 (erreur bienveillante), F12 (message sur l'écran LCD), F14 (annulation), F15 (langues), F16 (boissons), F17 (easter egg), F18 (son), F19 (responsive) | Scène (§8), accessibilité (§9.3), responsive (§9.6), identité visuelle (§10), `docs/design.md`, démo en ligne (§11) |
+| **Développement technique** : une bibliothèque JavaScript autonome, réutilisable et performante | F3–F6 (modes et progression), F9 (`LithaLoader.wrap`), F10 (machine d'états anti-flash), F13 (événements et callbacks), F14 (annulation sans interrompre l'opération), F19 (mise en page par media queries) | Architecture (§9.1 : TypeScript, zéro dépendance, Shadow DOM, SSR), performance (§9.2 : 60 fps, `transform`/`opacity`, budget gzip), compatibilité (§9.4), qualité et tests (§9.5), `docs/architecture.md` |
+| **Distribution et documentation** : un paquet npm public, une démonstration accessible et une documentation complète | F9 et F13 (intégration en une ligne, callbacks), F15 (fr/en) | Paquet npm public avec ESM, IIFE (CDN) et `.d.ts` (§11), démo en ligne (§11), README avec GIF, installation, tableaux d'API et exemples React, Vue et Angular (§11), `examples/plain-html/`, `docs/api.md`, intégration au sujet national installée via npm (§12) |
+
+---
+
 ## 1. Présentation
 
 | Élément | Détail |
@@ -56,7 +84,7 @@ Le composant est **réutilisable, personnalisable et publié sur npm** (et dispo
 | Composant réutilisable et personnalisable, publié sur npm | F3–F6, F9, §6, §11 |
 | Compatible avec les frameworks (React, Vue, Angular) | §9.4, exemples dans le README et la démo (§11) |
 | Démo accessible en ligne | §11 (GitHub Pages si le dépôt est public, sinon Netlify) |
-| Messages pendant l'attente | F12 (messages RSE) |
+| Messages pendant l'attente | F12 (message sur l'écran LCD de la machine ; faits RSE fournis par `CSR_MESSAGES` et affichés par la démo via `messages`) |
 
 **Pour aller plus loin :**
 
@@ -65,7 +93,7 @@ Le composant est **réutilisable, personnalisable et publié sur npm** (et dispo
 | Plusieurs boissons | **F16** : espresso, café long, cappuccino |
 | Son | **F18** : Web Audio, désactivé par défaut |
 | Effets visuels : vapeur, mousse, grains de café | F2, §8 (scène) |
-| Messages humoristiques | F12 (catégorie « humoristiques ») |
+| Messages humoristiques | F12 (le message par défaut est humoristique) |
 | Easter egg | F17 **[Décision ouverte]** |
 
 ---
@@ -107,7 +135,7 @@ Le composant est **réutilisable, personnalisable et publié sur npm** (et dispo
 | Code | Exigence |
 |---|---|
 | F1 | **Modale** : `<dialog>` natif ouvert avec `showModal()`, bloquant l'interaction avec la page |
-| F2 | **Machine et verre** : machine à café animée, aux couleurs de Litha Espresso, remplissant progressivement un **verre** ; effets visuels : vapeur, mousse (crème) et grains de café |
+| F2 | **Machine et verre** : machine à café à colonne latérale, aux couleurs de Litha Espresso (vert `#005C35`, contours brun foncé, liseré doré), avec trémie à grains, réservoir d'eau, écran LCD, boutons et voyant ; elle remplit progressivement un **verre transparent** à anse, portant « Litha Espresso » enroulé autour du verre ; effets visuels : filet de café, crème à surface ondulée, bulles, grains qui s'enfoncent, eau qui baisse, vapeur à l'état prêt. Référence visuelle : `references/` (voir `docs/design.md`) |
 | F3 | **Mode déterminé** : `setProgress(n)` (0–100) pilote le niveau ; atteindre 100 appelle `finish()` |
 | F4 | **Mode indéterminé** : remplissage asymptotique `90 × (1 − e^(−t/τ))`, τ = 3000 ms, plafonné à **90 %**, complété à `finish()` |
 | F5 | **Mode auto** (défaut) : indéterminé jusqu'au premier `setProgress()`, puis déterminé, sans recul au passage |
@@ -126,7 +154,7 @@ garde le numéro 19 pour ne pas décaler la numérotation existante.
 
 | Code | Exigence |
 |---|---|
-| F12 | **Messages rotatifs** (toutes les 3 s), en deux catégories : **RSE** (fondés uniquement sur les 4 faits du §1) et **humoristiques** (autorisés s'ils n'affirment rien sur l'entreprise) ; 4 + 4 messages par défaut (fr/en) ; `messages` ajoute des messages (ex. sujet national) ; `defaultMessages: false` retire les messages par défaut |
+| F12 | **Un seul message, qui défile une fois sur l'écran LCD de la machine** (après 1 s de pourcentage, puis retour au pourcentage). Message par défaut humoristique (il n'affirme rien sur l'entreprise) : « Le café infuse, vos données aussi. » / « The coffee is brewing, and so is your data. » ; **le premier message personnalisé (`messages`) remplace le message par défaut** (ex. sujet national) ; `defaultMessages: false` sans message personnalisé laisse le pourcentage seul. Les 4 faits **RSE** du §1 (fr/en) sont exportés par `CSR_MESSAGES` pour être passés dans `messages` |
 | F13 | **Événements et callbacks** : événements DOM `litha-show`, `litha-progress`, `litha-ready`, `litha-error`, `litha-cancel`, `litha-close` ; callbacks `onShow`, `onReady`, `onError`, `onCancel`, `onClose` (en plus des événements ; `onError(error)` reçoit `detail.error`, `onClose(reason)` reçoit `detail.reason`) |
 | F14 | **Annulation** : avec `dismissible`, Échap pendant le chargement émet `litha-cancel` puis ferme la fenêtre (l'opération surveillée n'est pas interrompue) |
 | F15 | **Langues** : `fr` (défaut) et `en` ; `ar` avec `dir="rtl"` **[Décision ouverte]** |
@@ -175,7 +203,7 @@ garde le numéro 19 pour ne pas décaler la numérotation existante.
 | `open` | booléen ; reflète la visibilité (présent de l'affichage à la fermeture) ; l'ajouter appelle `show()`, le retirer appelle `close()` | absent |
 | `show-delay` | ms | `300` |
 | `min-duration` | ms | `1000` |
-| `ready-duration` | ms (durée de l'état final, prêt ou erreur) | `1200` |
+| `ready-duration` | ms (durée de l'état final, prêt ou erreur) | `1600` |
 | `auto-close` | booléen | absent |
 | `dismissible` | booléen (Échap autorisé pendant le chargement) | absent |
 | `lang` | `"fr"` \| `"en"` | `"fr"` |
@@ -249,10 +277,11 @@ Via CDN :
 |---|---|---|
 | `show-delay` | 300 ms | Rien ne s'affiche si l'opération se termine avant |
 | `min-duration` | 1000 ms | Une fois affiché, le loader reste visible au moins ce temps |
-| `ready-duration` | 1200 ms | Durée de l'état final (prêt ou erreur) avant fermeture automatique |
+| `ready-duration` | 1600 ms | Durée de l'état final (prêt ou erreur) avant fermeture automatique |
 | Plafond indéterminé | 90 % | Jamais dépassé sans `finish()` |
 | τ (courbe indéterminée) | 3000 ms | ≈ 57 % à 3 s, ≈ 78 % à 6 s, ≈ 86 % à 9 s |
-| Rotation des messages | 3000 ms | Changement du message affiché |
+| Écran LCD | 1000 ms puis 80 px/s | Pourcentage, puis défilement unique du message |
+| Séquence de l'état prêt | ≈ 1000 ms après `finish()` | Complète avant le fondu : environ 600 ms de lecture |
 
 **Fermeture automatique** à `max(visible + min-duration, final + ready-duration)`.
 
@@ -269,14 +298,24 @@ ready | error | closing → brewing   show() ou wrap() : remplacement ("replaced
 
 ## 8. Scène
 
-1. **Démarrage** : la machine s'allume, quelques grains de café tombent dans la trémie, une
-   légère vapeur s'échappe.
-2. **Coulée** : le filet de café coule et le verre se remplit selon la progression ; la
-   mousse (crème, ou mousse de lait pour le cappuccino) monte avec le café.
-3. **Attente prolongée** : messages changeants et détails vivants (gouttes, vapeur, grains).
-4. **Café prêt** : verre plein, « Bon café ☕ », célébration discrète.
-5. **Erreur** : « Oups, le café a débordé… Le chargement a échoué. »
-   (en : « Oops, the coffee spilled… Loading failed. »), sans effet alarmant.
+Référence visuelle : `references/litha-loader-reference.gif` et ses images clés ; détail des
+formes, couleurs et durées dans `docs/design.md`.
+
+1. **Démarrage** : la machine s'allume (le voyant clignote puis pulse, le bouton du milieu
+   s'enfonce) ; l'écran LCD affiche le pourcentage ; sous la machine, « Loading » et trois
+   points en vague.
+2. **Coulée** : un filet unique pousse depuis le bec, à largeur constante ; le verre
+   transparent se remplit selon la progression (café et crème ondulés, bulles, éclaboussures) ;
+   le tas de grains s'enfonce dans la machine ; l'eau du réservoir baisse jusqu'à 30 % ; légère
+   vibration de la machine.
+3. **Attente prolongée** : le message défile une fois sur l'écran LCD, puis le pourcentage
+   revient ; détails vivants (grains, bulles, vagues).
+4. **Café prêt** : le filet se détache, le verre plein rebondit, un reflet le traverse, la
+   vapeur monte ; « Bon café ☕ » grandit avec la vapeur, puis « Prêt à être dégusté » ;
+   l'écran affiche « READY ».
+5. **Erreur** : le filet s'arrête, petite flaque sur le plateau, « ERROR » sur l'écran et
+   « Oups, le café a débordé… Le chargement a échoué. » (en : « Oops, the coffee spilled…
+   Loading failed. ») en ambre, sans effet alarmant.
 6. **Fermeture** : fondu d'opacité.
 
 ---
@@ -309,7 +348,8 @@ ready | error | closing → brewing   show() ou wrap() : remplacement ("replaced
 - `role="progressbar"`, `aria-valuemin`/`aria-valuemax` ; `aria-valuenow` et `aria-valuetext`
   (ex. « Remplissage : 60 % ») uniquement en mode déterminé.
 - `aria-live="polite"` : paliers 25 / 50 / 75 % (mode déterminé), état prêt, état erreur ;
-  jamais à chaque 1 % ; messages rotatifs non annoncés.
+  jamais à chaque 1 % ; le message de l'écran LCD n'est jamais annoncé (exposé une fois par
+  `aria-describedby`).
 - `prefers-reduced-motion: reduce` : pas de boucle, pas de vapeur animée, transitions courtes.
 - `prefers-color-scheme: dark` : tokens `--litha-*` redéfinis.
 - Contraste WCAG AA (texte ≥ 4.5:1, graphiques ≥ 3:1) dans les deux thèmes.
@@ -348,14 +388,17 @@ ready | error | closing → brewing   show() ou wrap() : remplacement ("replaced
 ## 10. Identité visuelle
 
 - **Aux couleurs de Litha Espresso** (obligatoire) : la machine est **verte `#005C35`** avec
-  un **texte blanc**. Ce vert a été relevé sur le logo de l'entreprise et reste
+  un **texte blanc**, des contours brun foncé `#3A2A22` et un liseré doré `#E1BD8F`. Ce vert a été relevé sur le logo de l'entreprise et reste
   **approximatif** : ce n'est pas une valeur officielle.
 - Le **logo** de l'entreprise n'est **pas reproduit** : seul le nom « Litha Espresso » est
-  écrit, en texte simple, sur la machine.
+  écrit, en texte simple, sur la machine et sur le verre.
 - Le reste de la palette (bruns, crème) sert le café et le fond. Toutes les couleurs passent
   uniquement par les variables `--litha-*` et restent des **valeurs par défaut à ajuster**.
 - Machine **originale**, inspirée des machines professionnelles, sans copier un modèle existant.
-- `::part()` exposés : `dialog`, `machine`, `glass`, `coffee`, `message`, `close-button`.
+- `::part()` exposés : `dialog`, `machine`, `glass`, `coffee`, `message` (texte défilant de
+  l'écran LCD), `close-button`.
+- Référence visuelle : `references/litha-loader-reference.gif`, ses images clés et
+  `references/litha-loader-reference.py` (géométrie, couleurs, minutage).
 
 ---
 
@@ -445,8 +488,12 @@ désactivé par défaut), couleurs (§10), responsive (F19), éléments attendus
 - [ ] Le verre se remplit selon la progression et ne recule jamais dans un même chargement.
 - [ ] En mode indéterminé, le verre ne dépasse pas 90 % avant `finish()`.
 - [ ] En mode auto, le passage à déterminé ne fait pas reculer le niveau.
-- [ ] L'état « Bon café ☕ » dure 1200 ms puis la fenêtre se ferme en fondu (ou un bouton
-      « Fermer » apparaît et reçoit le focus).
+- [ ] L'état « Bon café ☕ » dure 1600 ms (sa séquence est complète vers 1000 ms) puis la
+      fenêtre se ferme en fondu (ou un bouton « Fermer » apparaît et reçoit le focus).
+- [ ] Le rendu correspond aux images clés de `references/` (machine, verre transparent,
+      étiquette enroulée, écran LCD, vapeur à l'état prêt).
+- [ ] Un seul message défile une fois sur l'écran LCD ; le premier message personnalisé
+      remplace le message par défaut.
 - [ ] Une promesse rejetée dans `wrap()` affiche l'état erreur et l'erreur est propagée.
 - [ ] Plusieurs `wrap()` simultanés partagent une seule fenêtre.
 - [ ] Échap bloqué pendant le chargement (sauf `dismissible`), autorisé à l'état final.
@@ -457,6 +504,9 @@ désactivé par défaut), couleurs (§10), responsive (F19), éléments attendus
       desktop, la machine, le verre, le texte et le bouton sont entièrement visibles, sans
       défilement horizontal ni débordement de la fenêtre.
 - [ ] La machine est verte (`#005C35`) avec le nom « Litha Espresso » en blanc, sans logo.
+- [ ] Le loader fonctionne tel quel dans n'importe quelle page (aucun style global, aucun
+      écouteur global restant), y compris chargé par une seule balise `<script>`
+      (`examples/plain-html/`).
 - [ ] Les trois boissons (`espresso`, `long`, `cappuccino`) s'affichent correctement.
 - [ ] Aucun son sans l'attribut `sound`.
 - [ ] La démo est accessible en ligne.
@@ -464,3 +514,16 @@ désactivé par défaut), couleurs (§10), responsive (F19), éléments attendus
 - [ ] Bundle ≤ 15 Ko gzip (objectif 10 Ko) ; `dependencies` vide.
 - [ ] `npm install` puis utilisation dans un projet neuf réussit du premier coup (npm et CDN).
 - [ ] Intégré et fonctionnel dans l'application principale.
+
+**Critères liés à l'objectif officiel (§0)** :
+
+- [ ] **Fluidité** : aucune image perdue pendant l'animation dans le panneau Performance du
+      navigateur (cible 60 fps), et aucune tâche longue (> 50 ms) causée par le loader.
+- [ ] **Légèreté** : bundle ≤ 15 Ko gzip, zéro dépendance d'exécution, et plus rien ne
+      s'exécute après la fermeture (timers, `requestAnimationFrame`, animations, listeners).
+- [ ] **Facilité d'intégration** : un développeur affiche le loader autour de n'importe quelle
+      requête en **une ligne** (`LithaLoader.wrap`) ou avec **une balise HTML**, en JavaScript
+      seul, React, Vue et Angular.
+- [ ] **Documentation** : README avec GIF, installation (npm et CDN), tableaux de l'API,
+      exemples par framework, sections accessibilité et personnalisation ; lien vers la démo
+      publique.

@@ -34,10 +34,10 @@
 | Fichier | Rôle | Exigences |
 |---|---|---|
 | `index.ts` | Entrée publique : ré-exporte l'élément, `LithaLoader` et les types ; enregistre `<litha-coffee-loader>` de façon protégée. | F1–F19 |
-| `core/constants.ts` | Nom de balise, noms d'événements, valeurs par défaut (`show-delay` 300 ms, `min-duration` 1000 ms, `ready-duration` 1200 ms, rotation 3000 ms), τ = 3000 ms, plafond 90 %, fondu `FADE_MS` = 250 ms (0 avec `prefers-reduced-motion`). | F4, F10, F12, F13 |
+| `core/constants.ts` | Nom de balise, noms d'événements, valeurs par défaut (`show-delay` 300 ms, `min-duration` 1000 ms, `ready-duration` 1600 ms), τ = 3000 ms, plafond 90 %, fondu `FADE_MS` = 250 ms (0 avec `prefers-reduced-motion`). | F4, F10, F12, F13 |
 | `core/progress.ts` | Bornage 0–100, valeurs non numériques ignorées, non-recul dans un même chargement, courbe `90 × (1 − e^(−t/τ))`, passage auto → déterminé sans recul. | F3–F6 |
 | `core/scheduler.ts` | Machine d'états `idle → pending → brewing → ready \| error → closing → closed`, anti-flash, calcul de l'heure de fermeture automatique, étapes de la scène. | F7, F8, F10, F11, F14 |
-| `core/messages.ts` | Textes par défaut fr/en : messages RSE et humoristiques (4 + 4), « Bon café ☕ », erreur, « Fermer », textes ARIA. | F7, F11, F12, F15 |
+| `core/messages.ts` | Textes par défaut fr/en : message de l'écran LCD et sa version courte, « Loading », « Bon café ☕ » et sous-titre, erreur, « Fermer », READY/ERROR, textes ARIA ; faits RSE exportés (`CSR_MESSAGES`) ; `lcdMessage()` (le premier message personnalisé remplace le défaut) et `lcdShort()`. | F7, F11, F12, F15 |
 | `core/drinks.ts` | Profils des boissons `espresso`, `long`, `cappuccino` : couches et couleurs du verre (pas le timing). Types définis localement. | F16 |
 | `view/element.ts` | Classe `LithaCoffeeLoaderElement` : attributs, propriétés, méthodes, événements, `<dialog>` + `showModal()`, timers, cycle de vie, nettoyage. | F1, F3–F8, F10, F11, F13–F15 |
 | `view/template.ts` | Contenu du Shadow DOM : `<dialog>`, titre, scène, message, région live, bouton « Fermer » ; expose les six `::part()`. | F1, F2, F7, F8, F11 |
@@ -88,9 +88,10 @@ Règles suivies par `core/` (étape 4), que la vue, `a11y/` et `loader/` doivent
   explicites (`close()`, bouton « Fermer », Échap) sont immédiates.
 - **Pourcentage entier** en mode indéterminé ou auto : `Math.floor` (100 jamais affiché
   avant `finish()`) ; `aria-valuetext` et les annonces arrondissent au plus proche.
-- **Rotation des messages** : messages personnalisés d'abord, puis messages par défaut
-  alternés RSE / humour en commençant par un message RSE ; avec `defaultMessages: false`,
-  seuls les messages personnalisés restent.
+- **Message de l'écran LCD** : un seul ; le premier message personnalisé non vide remplace
+  le message par défaut ; avec `defaultMessages: false` et sans message personnalisé, aucun
+  message (pourcentage seul). La séquence (1 s de pourcentage, défilement unique) est minutée
+  par la vue.
 - **Fondu** : `FADE_MS` = 250 ms ; la vue passe 0 avec `prefers-reduced-motion`.
 
 ## Compatibilité SSR
@@ -144,7 +145,7 @@ ready | error | closing → brewing   show() ou wrap() : remplacement ("replaced
 | Transition | Déclencheur | Événements émis (dans l'ordre) | Effets |
 |---|---|---|---|
 | `idle` \| `closed` → `pending` | `show()`, ajout de l'attribut `open`, ou premier `wrap()` | aucun | Progression remise à 0 ; le délai `show-delay` démarre. |
-| `pending` → `brewing` | `show-delay` écoulé | `litha-show` | `dialog.showModal()` ; attribut `open` présent ; démarrage de la scène et de la rotation des messages. |
+| `pending` → `brewing` | `show-delay` écoulé | `litha-show` | `dialog.showModal()` ; attribut `open` présent ; démarrage de la scène et de la séquence de l'écran LCD. |
 | `pending` → `closed` | `finish()` avant `show-delay` | `litha-ready`, puis `litha-close` `{ reason: "early" }` | Rien ne s'affiche ; **jamais** de `litha-show`. |
 | `pending` → `closed` | `fail(message?)` avant `show-delay` | `litha-error` `{ error }`, puis `litha-close` `{ reason: "early" }` | Rien ne s'affiche ; **jamais** de `litha-show`. |
 | `pending` → `closed` | `close()` (ou retrait de `open`) avant `show-delay` | `litha-close` `{ reason: "api" }` | Rien ne s'affiche ; **jamais** de `litha-show`. |
@@ -206,7 +207,8 @@ nouveau chargement réutilise alors la même fenêtre.
 Exécuté à la fermeture (`closing` → `closed`) **et** dans `disconnectedCallback` :
 
 - `clearTimeout` / `clearInterval` de tous les timers (show-delay, fermeture automatique,
-  rotation des messages, détails de la scène) ;
+  séquence de l'écran LCD, détails de la scène) ;
+- annulation de l'animation de défilement de l'écran LCD (Web Animations API) ;
 - `cancelAnimationFrame` de la boucle d'animation de la progression ;
 - retrait de tous les listeners (`<dialog>`, bouton, `matchMedia`) ;
 - fermeture de l'`AudioContext` s'il a été créé (`sound`) ;

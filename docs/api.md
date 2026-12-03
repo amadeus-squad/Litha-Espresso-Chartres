@@ -30,7 +30,7 @@ seule. L'import est sans erreur en SSR : la balise n'est enregistrée que dans u
 | `open` | booléen | absent | Reflète la visibilité : présent pendant que la fenêtre est affichée, de l'affichage (`brewing`) jusqu'à la fermeture (`closed`). L'ajouter appelle `show()` ; le retirer appelle `close()`. Les changements faits par le composant lui-même ne relancent ni `show()` ni `close()`. |
 | `show-delay` | ms | `300` | Rien ne s'affiche si l'opération se termine avant ce délai. |
 | `min-duration` | ms | `1000` | Une fois affiché, le loader reste visible au moins ce temps. |
-| `ready-duration` | ms | `1200` | Durée de l'état final (prêt ou erreur) avant la fermeture automatique. |
+| `ready-duration` | ms | `1600` | Durée de l'état final (prêt ou erreur) avant la fermeture automatique. |
 | `auto-close` | booléen | absent | Fermeture automatique à `max(visible + min-duration, final + ready-duration)`. Absent : un bouton « Fermer » apparaît à l'état final et reçoit le focus. |
 | `dismissible` | booléen | absent | Échap autorisé **pendant** le chargement : émet `litha-cancel` puis ferme la fenêtre. |
 | `lang` | `"fr"` \| `"en"` | `"fr"` | Langue des textes, appliquée au contenu du Shadow DOM. |
@@ -49,7 +49,7 @@ d'attribut, car leurs valeurs sont des objets ou des tableaux.
 | `open` | `boolean` | `false` | `open` |
 | `showDelay` | `number` | `300` | `show-delay` |
 | `minDuration` | `number` | `1000` | `min-duration` |
-| `readyDuration` | `number` | `1200` | `ready-duration` |
+| `readyDuration` | `number` | `1600` | `ready-duration` |
 | `autoClose` | `boolean` | `false` | `auto-close` |
 | `dismissible` | `boolean` | `false` | `dismissible` |
 | `lang` | `"fr" \| "en"` | `"fr"` | `lang` |
@@ -124,15 +124,15 @@ que l'élément). Statique : `LithaLoader.wrap(promise, options?)`.
 | `mode` | `"auto" \| "determinate" \| "indeterminate"` | `"auto"` | Attribut `mode`. |
 | `showDelay` | `number` (ms) | `300` | Attribut `show-delay`. |
 | `minDuration` | `number` (ms) | `1000` | Attribut `min-duration`. |
-| `readyDuration` | `number` (ms) | `1200` | Attribut `ready-duration`. |
+| `readyDuration` | `number` (ms) | `1600` | Attribut `ready-duration`. |
 | `autoClose` | `boolean` | `false` | Attribut `auto-close`. |
 | `dismissible` | `boolean` | `false` | Attribut `dismissible`. |
 | `lang` | `"fr" \| "en"` | `"fr"` | Attribut `lang`. |
 | `drink` | `"espresso" \| "long" \| "cappuccino"` | `"espresso"` | Attribut `drink` (F16). |
 | `sound` | `boolean` | `false` | Attribut `sound` (F18). |
 | `theme` | `LithaTheme` | `{}` | Objet converti en variables `--litha-*` sur l'hôte (voir Personnalisation). |
-| `messages` | `string[]` | `[]` | Messages ajoutés à la rotation (par exemple liés au sujet national). |
-| `defaultMessages` | `boolean` | `true` | `false` retire les messages par défaut (RSE et humoristiques). |
+| `messages` | `string[]` | `[]` | Le **premier** message remplace le message par défaut de l'écran LCD (par exemple lié au sujet national). |
+| `defaultMessages` | `boolean` | `true` | `false` retire le message par défaut : sans message personnalisé, l'écran n'affiche que le pourcentage. |
 | `waitForClose` | `boolean` | `false` | Pour `wrap()`, propre à chaque appel : la promesse retournée se règle après le `litha-close` de son chargement, et non dès la fin de l'opération. |
 | `onShow` | `() => void` | — | Appelé avec `litha-show`. |
 | `onReady` | `() => void` | — | Appelé avec `litha-ready`. |
@@ -203,32 +203,41 @@ Ce sont des **valeurs par défaut à ajuster**, et non une charte officielle.
 
 | Variable | Rôle |
 |---|---|
-| `--litha-primary` | Corps de la machine, fond du bouton « Fermer » |
+| `--litha-primary` | Machine, plateau, bouton « Fermer », étiquette du verre |
+| `--litha-primary-deep` | Lettres de l'étiquette vers les bords du verre |
+| `--litha-primary-hi` | Liserés clairs de la tête et du plateau |
 | `--litha-on-primary` | Texte sur `--litha-primary` (nom « Litha Espresso », bouton) |
-| `--litha-machine-stroke` | Contour de la machine et du bouton (utile en thème sombre) |
-| `--litha-bg` | Fond de la fenêtre |
-| `--litha-surface` | Fond de la scène (machine et verre) |
-| `--litha-text` | Texte (titre, messages) |
-| `--litha-coffee` | Café (espresso, cappuccino) |
+| `--litha-ink` | Contours, couvercle de la trémie, porte-filtre, anse du verre |
+| `--litha-bg` | Fond de la fenêtre (carte crème, sombre en thème sombre) |
+| `--litha-text` | « Loading » et ses points |
+| `--litha-muted` | Sous-titre de l'état prêt |
+| `--litha-gold` | Liseré doré de la tête |
+| `--litha-steel` | Tête de groupe |
+| `--litha-glass` | Remplissage transparent du verre |
+| `--litha-lcd` | Fond de l'écran LCD |
+| `--litha-lcd-text` | Texte de l'écran LCD |
+| `--litha-lcd-error` | « ERROR » sur l'écran LCD |
+| `--litha-power-light` | Voyant allumé et son halo |
+| `--litha-coffee` | Café (espresso, cappuccino), filet, flaque |
 | `--litha-coffee-long` | Café long |
 | `--litha-crema` | Crème |
 | `--litha-milk-foam` | Mousse de lait (cappuccino) |
 | `--litha-cocoa` | Fine couche de cacao sur la mousse (cappuccino) |
-| `--litha-steel` | Pièces métalliques (groupe, bec) |
-| `--litha-tray` | Égouttoir |
-| `--litha-glass-stroke` | Contour du verre |
-| `--litha-power-light` | Anneau lumineux de mise en marche |
 | `--litha-success` | Texte « Bon café ☕ » |
-| `--litha-error` | Texte et pictogramme de l'état erreur |
+| `--litha-error` | Message de l'état erreur (ambre) |
 | `--litha-focus` | Anneau de focus |
+| `--litha-backdrop` | Fond semi-transparent derrière la fenêtre (`::backdrop`) |
 | `--litha-font` | Pile de polices système (aucune police externe) |
+| `--litha-font-mono` | Police monospace système de l'écran LCD |
 
-Une variable définie par l'intégrateur s'applique aux deux thèmes. Pour un thème sombre
+Le thème suit `color-scheme` : `litha-coffee-loader { color-scheme: dark }` (ou `light`) force
+le sombre (ou le clair). Une variable définie par l'intégrateur s'applique aux deux thèmes. Pour un thème sombre
 personnalisé, la redéfinir dans sa propre règle `@media (prefers-color-scheme: dark)`.
 
 ### `::part()`
 
-Six parties exposées : `dialog`, `machine`, `glass`, `coffee`, `message`, `close-button`.
+Six parties exposées : `dialog`, `machine` (SVG), `glass` (verre), `coffee` (boisson),
+`message` (texte défilant de l'écran LCD), `close-button`.
 
 ```css
 litha-coffee-loader::part(dialog) { border-radius: 1rem; }
@@ -249,10 +258,23 @@ const loader = new LithaLoader({
 
 ### Messages
 
-- Par défaut : 4 messages RSE et 4 messages humoristiques, en fr et en (textes exacts dans
-  `docs/design.md`), changés toutes les 3000 ms et non annoncés aux lecteurs d'écran.
-- `messages` **ajoute** des messages ; `defaultMessages: false` retire les messages par
-  défaut.
+- **Un seul message**, sur l'écran LCD de la machine : le pourcentage pendant 1 s, puis le
+  message défile une fois de droite à gauche (80 px/s), puis le pourcentage revient jusqu'à
+  « READY ». Avec `prefers-reduced-motion`, pas de défilement : l'écran alterne le pourcentage
+  et une version courte du message.
+- Message par défaut : « Le café infuse, vos données aussi. » / « The coffee is brewing, and so
+  is your data. ».
+- Le **premier** message de `messages` **remplace** le message par défaut (les suivants sont
+  ignorés) ; `defaultMessages: false` sans message personnalisé : pourcentage seul.
+- Le message est exposé une fois aux technologies d'assistance (`aria-describedby` du
+  `<dialog>`), jamais annoncé à répétition.
+- Faits RSE de Litha Espresso, prêts à l'emploi : `CSR_MESSAGES.fr` et `CSR_MESSAGES.en` (4 faits
+  chacun), exportés par le paquet.
+
+```js
+import { CSR_MESSAGES } from "@brahimelghalawi/litha-coffee-loader";
+loader.messages = [CSR_MESSAGES.fr[0]]; // « Litha Espresso torréfie son café aux granulés de bois. »
+```
 
 ## Exemples
 

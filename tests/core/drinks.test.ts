@@ -10,8 +10,8 @@ describe("profils des boissons (du bas vers le haut)", () => {
     expect(DRINKS.espresso).toEqual({
       name: "espresso",
       layers: [
-        { name: "coffee", cssVar: "--litha-coffee", thickness: "base", light: "#2D0E03", dark: "#A06C4A" },
-        { name: "crema", cssVar: "--litha-crema", thickness: "thin", light: "#B5742F", dark: "#E39F54" },
+        { name: "coffee", cssVar: "--litha-coffee", thickness: "base", light: "#5B3A26", dark: "#5B3A26" },
+        { name: "crema", cssVar: "--litha-crema", thickness: "thin", light: "#A87452", dark: "#C99067" },
       ],
     });
   });
@@ -20,8 +20,8 @@ describe("profils des boissons (du bas vers le haut)", () => {
     expect(DRINKS.long).toEqual({
       name: "long",
       layers: [
-        { name: "coffee-long", cssVar: "--litha-coffee-long", thickness: "base", light: "#6B3A1E", dark: "#B8845C" },
-        { name: "crema", cssVar: "--litha-crema", thickness: "thin", light: "#B5742F", dark: "#E39F54" },
+        { name: "coffee-long", cssVar: "--litha-coffee-long", thickness: "base", light: "#7A4E33", dark: "#7A4E33" },
+        { name: "crema", cssVar: "--litha-crema", thickness: "thin", light: "#A87452", dark: "#C99067" },
       ],
     });
   });
@@ -30,9 +30,9 @@ describe("profils des boissons (du bas vers le haut)", () => {
     expect(DRINKS.cappuccino).toEqual({
       name: "cappuccino",
       layers: [
-        { name: "coffee", cssVar: "--litha-coffee", thickness: "base", light: "#2D0E03", dark: "#A06C4A" },
+        { name: "coffee", cssVar: "--litha-coffee", thickness: "base", light: "#5B3A26", dark: "#5B3A26" },
         { name: "milk-foam", cssVar: "--litha-milk-foam", thickness: "thick", light: "#F3E6D3", dark: "#F3E6D3" },
-        { name: "cocoa", cssVar: "--litha-cocoa", thickness: "thin", light: "#7B4A2A", dark: "#C08A5E" },
+        { name: "cocoa", cssVar: "--litha-cocoa", thickness: "thin", light: "#6B3F22", dark: "#8A5A38" },
       ],
     });
   });

@@ -1,5 +1,5 @@
 // Rôle : constantes partagées : nom de balise, noms d'événements, valeurs par défaut
-// (show-delay, min-duration, ready-duration, rotation 3000 ms), τ = 3000 ms, plafond 90 %.
+// (show-delay, min-duration, ready-duration), τ = 3000 ms, plafond 90 %.
 // Imports autorisés : aucun (core/ est pur, ni DOM ni timer).
 // Exigences : F4, F10, F12, F13.
 
@@ -30,7 +30,7 @@ export const DRINK_NAMES = ["espresso", "long", "cappuccino"] as const;
 export const DEFAULTS = {
   showDelay: 300,
   minDuration: 1000,
-  readyDuration: 1200,
+  readyDuration: 1600,
   mode: "auto",
   lang: "fr",
   drink: "espresso",
@@ -40,8 +40,6 @@ export const DEFAULTS = {
 export const TAU_MS = 3000;
 /** Plafond du mode indéterminé, en %, jamais dépassé avant finish(). */
 export const INDETERMINATE_CAP = 90;
-/** Intervalle de rotation des messages, en ms. */
-export const MESSAGE_ROTATION_MS = 3000;
 /** Durée du fondu de fermeture, en ms (la vue passe 0 avec prefers-reduced-motion). */
 export const FADE_MS = 250;
 /** Paliers annoncés par la région live (mode déterminé). */

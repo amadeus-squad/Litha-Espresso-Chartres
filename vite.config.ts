@@ -13,6 +13,9 @@ export default defineConfig({
     target: "es2020",
     minify: true,
     sourcemap: false,
+    // Vite ne retire pas les espaces du format ES en mode bibliothèque : minification complète
+    // demandée à Rolldown pour les deux formats (budget gzip, CLAUDE.md §2).
+    rolldownOptions: { output: { minify: true } },
     lib: {
       entry: fromRoot("./src/index.ts"),
       name: "LithaCoffeeLoader",
