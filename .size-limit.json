@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Cœur ESM, sans son (objectif du brief : 10 Ko)",
+    "path": "dist/litha-coffee-loader.js",
+    "limit": "10 KiB",
+    "gzip": true,
+    "rolldown": false
+  },
+  {
+    "name": "IIFE / CDN, son inclus (maximum du projet : 15 Ko)",
+    "path": "dist/litha-coffee-loader.iife.js",
+    "limit": "15 KiB",
+    "gzip": true,
+    "rolldown": false
+  },
+  {
+    "name": "Son (bloc chargé à la demande)",
+    "path": "dist/litha-sound.js",
+    "limit": "2 KiB",
+    "gzip": true,
+    "rolldown": false
+  },
+  {
+    "name": "Adaptateur React",
+    "path": "dist/react.js",
+    "limit": "1 KiB",
+    "gzip": true,
+    "rolldown": false
+  },
+  {
+    "name": "Adaptateur Vue",
+    "path": "dist/vue.js",
+    "limit": "0.5 KiB",
+    "gzip": true,
+    "rolldown": false
+  },
+  {
+    "name": "Adaptateur Angular",
+    "path": "dist/angular.js",
+    "limit": "0.5 KiB",
+    "gzip": true,
+    "rolldown": false
+  }
+]
