@@ -1,0 +1,20 @@
+{
+  "name": "litha-example-angular",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "ngc -p tsconfig.aot.json"
+  },
+  "dependencies": {
+    "@angular/common": "^22.0.0",
+    "@angular/compiler": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "@angular/platform-browser": "^22.0.0",
+    "@brahimelghalawi/litha-coffee-loader": "file:../..",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": { "@angular/compiler-cli": "^22.0.0", "typescript": "~6.0.0", "vite": "^8.0.0" }
+}

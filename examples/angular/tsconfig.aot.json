@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "outDir": "aot-out", "rootDir": "src" },
+  "files": ["src/cafe.component.ts"],
+  "angularCompilerOptions": { "strictTemplates": true, "strictInjectionParameters": true }
+}
