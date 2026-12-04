@@ -18,14 +18,13 @@ Chaque exemple montre les deux usages : `LithaLoader.wrap(promesse)` autour d'un
 
 ## Lancer un exemple
 
-Tant que le paquet n'est pas publié, les exemples utilisent le dépôt local
-(`"file:../.."`), qu'il faut d'abord construire :
+Chaque exemple installe le paquet publié sur npm (`^1.0.0`) :
 
 ```bash
-npm run build            # à la racine du dépôt
 cd examples/react19      # ou react18, vue, angular, svelte
 npm install
 npm run dev
 ```
 
-Après la publication, remplacez `"file:../.."` par la version publiée.
+Pour essayer une modification locale de la bibliothèque, remplacez la version par
+`"file:../.."` après `npm run build` à la racine du dépôt.

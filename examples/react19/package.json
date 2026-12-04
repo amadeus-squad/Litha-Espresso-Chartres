@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview" },
   "dependencies": {
-    "@brahimelghalawi/litha-coffee-loader": "file:../..",
+    "@brahimelghalawi/litha-coffee-loader": "^1.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
