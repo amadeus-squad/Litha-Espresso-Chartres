@@ -5,9 +5,9 @@
 import { setProgressAria } from "../a11y/aria";
 import { announce, crossedMilestone } from "../a11y/live-region";
 import { watchReducedMotion } from "../a11y/motion";
-import { DEFAULTS, FADE_MS, INDETERMINATE_CAP, MILESTONES, TAU_MS } from "../core/constants";
+import { BACKDROPS, DEFAULTS, EXITS, FADE_MS, INDETERMINATE_CAP, MILESTONES, ROTATE_MS, SIZES, SOUND_FADE_MS, TAU_MS } from "../core/constants";
 import { getDrink } from "../core/drinks";
-import { fillingText, getCatalog, lcdMessage, lcdShort } from "../core/messages";
+import { fillingText, getCatalog, lcdMessage, lcdShort, percentText, ROTATING_MESSAGES, type MessageCatalog } from "../core/messages";
 import {
   displayedLevel,
   finishProgress,
@@ -25,9 +25,10 @@ import {
   type SchedulerConfig,
   type SchedulerState,
 } from "../core/scheduler";
-import type { LithaDrink, LithaLang, LithaMode, LithaTheme } from "../types";
-import { cupLabel, drinkLayersSvg, levelOffsets, measureLabel } from "./machine";
-import { createSound, type LoaderSound } from "./sound";
+import type { LithaBackdrop, LithaDrink, LithaExit, LithaLang, LithaMode, LithaSize, LithaTexts, LithaTheme } from "../types";
+import { drinkLayersSvg, levelOffsets } from "./machine";
+// Le son est un module chargé à la demande (import dynamique), seulement si `sound` est présent.
+import type { LoaderSound } from "./sound";
 import { STYLES } from "./styles";
 import { createTemplate } from "./template";
 
@@ -77,6 +78,8 @@ export class LithaCoffeeLoaderElement extends BaseElement {
       "lang",
       "drink",
       "sound",
+      "exit",
+      "rotate-messages",
     ];
   }
 
@@ -91,7 +94,6 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   readonly #pctEl: SVGTextElement;
   readonly #msgEl: SVGTextElement;
   readonly #brandEl: SVGTextElement;
-  readonly #labelEl: SVGGElement;
   readonly #titleEl: HTMLElement;
   readonly #descEl: HTMLElement;
   readonly #loadingEl: HTMLElement;
@@ -100,6 +102,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   readonly #errorEl: HTMLElement;
   readonly #button: HTMLButtonElement;
   readonly #liveEl: HTMLElement;
+  readonly #pcEl: HTMLElement;
 
   /** Voir INTERNAL. */
   readonly [INTERNAL]: LoaderLink = {
@@ -124,7 +127,10 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   #customMessages: string[] = [];
   #useDefaultMessages = true;
   #themeValue: LithaTheme = {};
+  #textsValue: LithaTexts = {};
   #reduced = false;
+  #rotateTimer: Timer;
+  #rotateIndex = 0;
   /** Sons du chargement affiché (F18) : créés à l'affichage si `sound`, fermés au nettoyage. */
   #sound: LoaderSound | null = null;
 
@@ -134,7 +140,6 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   #raf = 0;
   #stopMotion: (() => void) | null = null;
   #reflecting = false;
-  #labelMeasured = false;
   #busy = false;
   readonly #queue: SchedulerAction[] = [];
 
@@ -142,7 +147,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     super();
     this.#root = this.attachShadow({ mode: "open" });
     const drink = drinkLayersSvg(getDrink(this.getAttribute("drink")));
-    this.#root.innerHTML = `<style>${STYLES}</style>${createTemplate(drink, getCatalog("fr").brand)}`;
+    this.#root.innerHTML = `<style>${STYLES}</style>${createTemplate(drink)}`;
     const $ = <T extends Element>(selector: string): T => this.#root.querySelector(selector) as T;
     this.#dialog = $("dialog");
     this.#scene = $(".scene");
@@ -154,7 +159,6 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.#pctEl = $(".pct");
     this.#msgEl = $(".msg");
     this.#brandEl = $(".brand");
-    this.#labelEl = $(".lbl");
     this.#titleEl = $("#litha-title");
     this.#descEl = $("#litha-desc");
     this.#loadingEl = $(".lt");
@@ -163,6 +167,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.#errorEl = $(".err");
     this.#button = $(".close");
     this.#liveEl = $(".live");
+    this.#pcEl = $(".pc");
   }
 
   // ---------------------------------------------------------------- propriétés
@@ -188,6 +193,16 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   declare dismissible: boolean;
   /** Attribut `sound` (F18) : sons Web Audio, pris en compte au prochain affichage. */
   declare sound: boolean;
+  /** Attribut `volume` du son, 0–1 (défaut 0,5). */
+  declare volume: number;
+  /** Attribut `rotate-messages` : messages humoristiques toutes les 2 s sous la machine. */
+  declare rotateMessages: boolean;
+  /** Attribut `exit` : `"ready"` (défaut, état prêt animé) ou `"instant"` (disparition immédiate). */
+  declare exit: LithaExit;
+  /** Attribut `size` : `"sm"`, `"md"` (défaut) ou `"lg"` ; la variable `--litha-size` l'emporte. */
+  declare size: LithaSize;
+  /** Attribut `backdrop` : `"none"` (défaut), `"dim"` ou `"blur"`. */
+  declare backdrop: LithaBackdrop;
   /** Reflète la visibilité ; l'ajouter appelle show(), le retirer appelle close(). */
   declare open: boolean;
 
@@ -234,6 +249,15 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     }
   }
 
+  /** Textes remplaçables ; les autres suivent `lang`. */
+  get texts(): LithaTexts {
+    return { ...this.#textsValue };
+  }
+  set texts(value: LithaTexts) {
+    this.#textsValue = value !== null && typeof value === "object" ? { ...value } : {};
+    this.#applyTexts();
+  }
+
   // ---------------------------------------------------------------- méthodes
 
   show(): void {
@@ -264,19 +288,24 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.#dispatch({ type: "close" });
   }
 
+  /** Alias de close(). */
+  hide(): void {
+    this.close();
+  }
+
   // ---------------------------------------------------------------- cycle de vie
 
   connectedCallback(): void {
     this.#dialog.addEventListener("cancel", this.#onCancel);
     this.#dialog.addEventListener("close", this.#onDialogClose);
     this.#button.addEventListener("click", this.#onCloseButton);
+    document.addEventListener("visibilitychange", this.#onVisibility);
     this.#stopMotion?.();
     this.#stopMotion = watchReducedMotion((reduced) => {
       this.#reduced = reduced;
       this.#applyMotion();
     });
     this.#applyTexts();
-    this.#measureLabel();
     const s = this.#state.status;
     if ((s === "brewing" || s === "ready" || s === "error") && !this.#dialog.open) this.#dialog.showModal();
     else if (this.hasAttribute("open") && (s === "idle" || s === "closed")) this.show();
@@ -286,6 +315,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.#dialog.removeEventListener("cancel", this.#onCancel);
     this.#dialog.removeEventListener("close", this.#onDialogClose);
     this.#button.removeEventListener("click", this.#onCloseButton);
+    document.removeEventListener("visibilitychange", this.#onVisibility);
     this.#stopMotion?.();
     this.#stopMotion = null;
     // Retrait du DOM : nettoyage complet, aucun événement émis.
@@ -310,6 +340,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
         if (value !== null && value.trim() !== "") this.setProgress(Number(value));
         return;
       case "lang":
+      case "rotate-messages":
         this.#applyTexts();
         this.#setAria(this.#lastLevel);
         return;
@@ -346,6 +377,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
       autoClose: this.autoClose,
       dismissible: this.dismissible,
       fadeDuration: this.#reduced ? 0 : FADE_MS,
+      instant: this.exit === "instant",
     };
   }
 
@@ -398,6 +430,9 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.#svg.classList.remove("smooth");
     this.#setLevelTransforms(0);
     this.#milestone = 0;
+    this.#togglePct();
+    this.#rotateIndex = 0;
+    this.#loadingEl.textContent = this.#catalog().loading;
     this.#liveEl.textContent = "";
     // Remplacement : les sons du chargement précédent s'arrêtent.
     this.#closeSound();
@@ -408,7 +443,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     clearTimeout(this.#readyTimer);
     this.#readyTimer = undefined;
     const d = this.#dialog;
-    const c = getCatalog(this.#currentLang());
+    const c = this.#catalog();
     switch (this.#state.status) {
       case "pending":
         d.dataset.state = "pending";
@@ -420,15 +455,14 @@ export class LithaCoffeeLoaderElement extends BaseElement {
         this.#reflectOpen(true);
         this.#startLcd();
         if (!this.#progressState.determinate) this.#startRaf();
-        if (this.sound) {
-          this.#sound ??= createSound();
-          this.#sound?.start(this.#reduced);
-        }
+        this.#startRotation();
+        if (this.sound) this.#loadSound();
         return;
       case "ready":
         // Le café monte en douceur jusqu'à 100 % (le filet se détache), puis l'état prêt.
         this.#stopRaf();
         this.#stopLcd();
+        this.#stopRotation();
         d.dataset.state = "finishing";
         this.#progressState = finishProgress(this.#progressState);
         this.#applyLevel(100, true);
@@ -445,6 +479,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
       case "error":
         this.#stopRaf();
         this.#stopLcd();
+        this.#stopRotation();
         d.dataset.state = "error";
         d.dataset.final = "error";
         this.#errorEl.textContent = this.#errorText ?? c.error;
@@ -456,6 +491,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
       case "closing":
         this.#stopRaf();
         this.#stopLcd();
+        this.#stopRotation();
         d.dataset.state = "closing";
         this.#sound?.fade();
         return;
@@ -491,6 +527,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     const { determinate, finished } = this.#progressState;
     const exact = determinate || finished;
     this.#setAria(level);
+    this.#togglePct();
     // Paliers 25 / 50 / 75 % en mode déterminé seulement, une fois chacun ; l'état prêt a sa propre annonce.
     const m = determinate && !finished && level < 100 ? crossedMilestone(MILESTONES, this.#milestone, level) : 0;
     if (m > 0) {
@@ -529,19 +566,8 @@ export class LithaCoffeeLoaderElement extends BaseElement {
 
   /** Pourcentage entier aligné à droite comme un afficheur (« ␣␣0% » … « 100% »), si l'écran l'affiche. */
   #showPercent(): void {
+    this.#pcEl.textContent = percentText(this.#currentLang(), this.#lastLevel);
     if (this.#lcdMode === "pct") this.#pctEl.textContent = `${String(Math.floor(this.#lastLevel)).padStart(3, "\u00A0")}%`;
-  }
-
-  /**
-   * Étiquette du verre : positions des lettres recalculées une fois, au premier affichage,
-   * avec les largeurs réelles des glyphes de la police utilisée (mises en cache).
-   */
-  #measureLabel(): void {
-    if (this.#labelMeasured || typeof getComputedStyle !== "function") return;
-    this.#labelMeasured = true;
-    const brand = getCatalog("fr").brand;
-    const metrics = measureLabel(brand, getComputedStyle(this.#labelEl).fontFamily);
-    if (metrics) this.#labelEl.innerHTML = cupLabel(brand, metrics);
   }
 
   /** Pourcentage 1 s, puis un seul défilement du message, puis le pourcentage jusqu'à READY. */
@@ -616,17 +642,72 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.#readyTimer = undefined;
     this.#stopLcd();
     this.#stopRaf();
+    this.#stopRotation();
     this.#closeSound();
   }
 
+  /**
+   * Charge le module du son (bloc séparé en ESM) et démarre les sons de CE chargement, s'il est
+   * toujours en cours ; l'affichage n'attend jamais le son.
+   */
+  #loadSound(): void {
+    const loadId = this.#state.loadId;
+    import("./sound")
+      .then(({ createSound }) => {
+        if (this.#sound || this.#state.loadId !== loadId || this.#state.status !== "brewing") return;
+        this.#sound = createSound(this.volume);
+        this.#sound?.start(this.#reduced);
+      })
+      .catch(() => {});
+  }
+
+  /** Le son s'arrête au moment où la fenêtre disparaît (fondu ≤ 80 ms). */
   #closeSound(): void {
-    this.#sound?.close();
+    this.#sound?.close(SOUND_FADE_MS);
     this.#sound = null;
+  }
+
+  // ---------------------------------------------------------------- messages en rotation
+
+  #rotating(): readonly string[] {
+    const custom = this.#textsValue.rotating;
+    return custom && custom.length > 0 ? custom : ROTATING_MESSAGES[this.#currentLang()];
+  }
+
+  #startRotation(): void {
+    this.#stopRotation();
+    if (!this.rotateMessages) return;
+    this.#rotateTimer = setTimeout(() => {
+      const list = this.#rotating();
+      this.#loadingEl.textContent = list[this.#rotateIndex++ % list.length] ?? "";
+      this.#startRotation();
+    }, ROTATE_MS);
+  }
+
+  #stopRotation(): void {
+    clearTimeout(this.#rotateTimer);
+    this.#rotateTimer = undefined;
+  }
+
+  /** Catalogue de la langue, avec les textes remplacés par `texts`. */
+  #catalog(): MessageCatalog {
+    const base = getCatalog(this.#currentLang());
+    const t = this.#textsValue;
+    const pick = (v: unknown, d: string): string => (typeof v === "string" && v !== "" ? v : d);
+    return {
+      ...base,
+      title: pick(t.title, base.title),
+      loading: pick(t.loading, base.loading),
+      ready: pick(t.ready, base.ready),
+      readySubtitle: pick(t.readySubtitle, base.readySubtitle),
+      error: pick(t.error, base.error),
+      close: pick(t.close, base.close),
+    };
   }
 
   #applyTexts(): void {
     const lang = this.#currentLang();
-    const c = getCatalog(lang);
+    const c = this.#catalog();
     this.#dialog.setAttribute("lang", lang);
     this.#titleEl.textContent = c.title;
     this.#brandEl.textContent = c.brand;
@@ -641,7 +722,13 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.#refreshMessage();
   }
 
+  /** Pourcentage en texte sous la machine : mode déterminé, ou mouvements réduits. */
+  #togglePct(): void {
+    this.#dialog.toggleAttribute("data-pct", this.#progressState.determinate || this.#reduced);
+  }
+
   #applyMotion(): void {
+    this.#togglePct();
     this.#dialog.style.setProperty("--_fade-ms", `${this.#reduced ? 0 : FADE_MS}ms`);
     this.#dialog.style.setProperty("--_fill-ms", `${this.#reduced ? FILL_MS_REDUCED : FILL_MS}ms`);
   }
@@ -676,6 +763,13 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   readonly #onCloseButton = (): void => {
     this.#dispatch({ type: "closeButton" });
   };
+
+  /** Onglet masqué : animations CSS et son en pause (aucune boucle ne tourne pour rien). */
+  readonly #onVisibility = (): void => {
+    const hidden = document.hidden;
+    this.#dialog.toggleAttribute("data-hidden", hidden);
+    this.#sound?.pause(hidden);
+  };
 }
 
 // Propriétés reflétées par un attribut, accesseurs générés sur le prototype (même comportement
@@ -684,12 +778,20 @@ const NUMBER_PROPS = [
   ["showDelay", "show-delay"],
   ["minDuration", "min-duration"],
   ["readyDuration", "ready-duration"],
+  ["volume", "volume"],
 ] as const;
 const FLAG_PROPS = [
   ["autoClose", "auto-close"],
   ["dismissible", "dismissible"],
   ["sound", "sound"],
   ["open", "open"],
+  ["rotateMessages", "rotate-messages"],
+] as const;
+/** Attributs à valeurs listées : une valeur inconnue vaut le défaut (DEFAULTS). */
+const ENUM_PROPS = [
+  ["exit", EXITS],
+  ["size", SIZES],
+  ["backdrop", BACKDROPS],
 ] as const;
 const proto = LithaCoffeeLoaderElement.prototype;
 for (const [prop, attr] of NUMBER_PROPS) {
@@ -713,6 +815,18 @@ for (const [prop, attr] of FLAG_PROPS) {
     },
     set(this: HTMLElement, value: boolean) {
       this.toggleAttribute(attr, Boolean(value));
+    },
+  });
+}
+for (const [prop, values] of ENUM_PROPS) {
+  Object.defineProperty(proto, prop, {
+    configurable: true,
+    get(this: HTMLElement): string {
+      const v = this.getAttribute(prop);
+      return (values as readonly string[]).includes(v ?? "") ? (v as string) : DEFAULTS[prop];
+    },
+    set(this: HTMLElement, value: string) {
+      this.setAttribute(prop, String(value));
     },
   });
 }

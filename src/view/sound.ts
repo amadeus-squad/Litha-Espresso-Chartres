@@ -3,16 +3,17 @@
 // Imports autorisés : core/, types/ (et les autres fichiers de view/).
 // Exigences : F18.
 
-/** Volume général, doux. */
-const MASTER = 0.12;
+/** Volume général à `volume` = 1 ; le défaut (0,5) donne 0,12. */
+const MASTER = 0.24;
 /** Le filet pousse 300 ms après l'allumage du voyant (même minutage que l'animation). */
 const POUR_AT = 0.3;
 /** Un son ponctuel arrivé trop tard (contexte encore suspendu) est abandonné, jamais rejoué en rafale. */
 const LATE_MS = 150;
-
+/** Bulles du filet : programmées par fenêtres de 400 ms tant que le café coule. */
+const BUBBLE_WINDOW_MS = 400;
 /** Sons d'un chargement, pilotés par la vue ; tous les temps sont relatifs à l'appel. */
 export interface LoaderSound {
-  /** Démarrage : déclic du voyant, broyage (sauf mouvements réduits), puis filet continu. */
+  /** Démarrage : déclic du voyant, broyage (sauf mouvements réduits), puis café qui coule. */
   start(reduced: boolean): void;
   /** Café prêt : le filet s'éteint, puis le « ding » à deux notes après `delay` secondes. */
   ready(delay: number): void;
@@ -20,8 +21,10 @@ export interface LoaderSound {
   error(): void;
   /** Fondu de fermeture (les nœuds restent jusqu'à close()). */
   fade(): void;
-  /** Arrête tous les nœuds et ferme le contexte ; plus rien ne joue. */
-  close(): void;
+  /** Onglet masqué : l'audio est suspendu, puis repris au retour. */
+  pause(hidden: boolean): void;
+  /** Arrête tous les nœuds et ferme le contexte, après un fondu de `fadeMs` (0 : immédiat). */
+  close(fadeMs?: number): void;
 }
 
 /**
@@ -29,7 +32,7 @@ export interface LoaderSound {
  * échoue. Contexte suspendu (aucune interaction avec la page) : resume() est tenté ; tant qu'il
  * reste suspendu, le loader est silencieux, sans erreur et sans retarder l'affichage.
  */
-export function createSound(): LoaderSound | null {
+export function createSound(volume = 0.5): LoaderSound | null {
   if (typeof AudioContext !== "function") return null;
   let ctx: AudioContext;
   try {
@@ -38,7 +41,7 @@ export function createSound(): LoaderSound | null {
     return null;
   }
   const out = ctx.createGain();
-  out.gain.value = MASTER;
+  out.gain.value = MASTER * Math.min(1, Math.max(0, Number.isFinite(volume) ? volume : 0.5));
   out.connect(ctx.destination);
   const sources: AudioScheduledSourceNode[] = [];
   const resumed = ctx.resume().then(
@@ -46,10 +49,11 @@ export function createSound(): LoaderSound | null {
     () => {},
   );
   let closed = false;
-  /** Le filet coule (entre start() et ready() / error()). */
+  /** Le café coule (entre start() et ready() / error()). */
   let pouring = false;
   let pour: GainNode | null = null;
   let noise: AudioBuffer | null = null;
+  let bubbleTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Joue `fn(t)` dès que le contexte tourne ; abandonné s'il est fermé, suspendu ou en retard. */
   const play = (fn: (t: number) => void, late = LATE_MS): void => {
@@ -84,17 +88,36 @@ export function createSound(): LoaderSound | null {
     return node;
   };
 
-  /** Bruit blanc d'une seconde, partagé (déclic, filet et modulation du filet). */
+  /**
+   * Bruit rose de deux secondes (filtre de Paul Kellet), partagé : déclic, café qui coule et
+   * modulation lente. Plus doux qu'un bruit blanc, sans le grondement d'un bruit brun.
+   */
   const noiseSource = (): AudioBufferSourceNode => {
     if (noise === null) {
-      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      noise = ctx.createBuffer(1, 2 * ctx.sampleRate, ctx.sampleRate);
       const data = noise.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      let b0 = 0;
+      let b1 = 0;
+      let b2 = 0;
+      for (let i = 0; i < data.length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + white * 0.099046;
+        b1 = 0.963 * b1 + white * 0.2965164;
+        b2 = 0.57 * b2 + white * 1.0526913;
+        data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.2;
+      }
     }
     const s = ctx.createBufferSource();
     s.buffer = noise;
     s.loop = true;
     return s;
+  };
+
+  /** Valeurs aléatoires lentes : le bruit lu très lentement, interpolé (quelques variations par seconde). */
+  const slowRandom = (depth: number, to: AudioParam, t: number, end: number): void => {
+    const mod = noiseSource();
+    mod.playbackRate.value = 1e-4;
+    run(mod, gain(depth, to), t, end);
   };
 
   /** Enveloppe percussive : attaque courte, puis décroissance naturelle (exponentielle). */
@@ -104,17 +127,36 @@ export function createSound(): LoaderSound | null {
     g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
   };
 
-  const tone = (frequency: number, t: number, peak: number, decay: number): OscillatorNode => {
+  const tone = (frequency: number, t: number, peak: number, decay: number, attack = 0.008): OscillatorNode => {
     const g = gain(0);
-    strike(g, t, peak, 0.008, decay);
+    strike(g, t, peak, attack, decay);
     const o = ctx.createOscillator();
     o.frequency.value = frequency;
-    return run(o, g, t, t + decay + 0.05);
+    return run(o, g, t, t + attack + decay + 0.05);
   };
 
-  /** Le filet s'éteint en `duration` secondes. */
+  /** Bulles (« glouglou ») : balayages sinus courts de ~300 à ~900 Hz, à des instants aléatoires. */
+  const bubbles = (): void => {
+    bubbleTimer = undefined;
+    if (!pouring || closed) return;
+    if (ctx.state === "running") {
+      const t = ctx.currentTime;
+      const count = Math.floor(Math.random() * 3);
+      for (let i = 0; i < count; i++) {
+        const at = t + 0.05 + Math.random() * (BUBBLE_WINDOW_MS / 1000);
+        const length = 0.04 + Math.random() * 0.05;
+        const o = tone(300 * (0.8 + Math.random() * 0.4), at, 0.1 + Math.random() * 0.12, length + 0.05, 0.004);
+        o.frequency.exponentialRampToValueAtTime(900 * (0.8 + Math.random() * 0.4), at + length);
+      }
+    }
+    bubbleTimer = setTimeout(bubbles, BUBBLE_WINDOW_MS);
+  };
+
+  /** Le café s'arrête de couler en `duration` secondes. */
   const stopPour = (duration: number): void => {
     pouring = false;
+    clearTimeout(bubbleTimer);
+    bubbleTimer = undefined;
     if (pour === null || closed) return;
     const p = pour.gain;
     const t = ctx.currentTime;
@@ -122,6 +164,18 @@ export function createSound(): LoaderSound | null {
     p.cancelScheduledValues(t);
     p.setValueAtTime(p.value, t);
     p.setTargetAtTime(0, t, duration / 3);
+  };
+
+  const stopAll = (): void => {
+    for (const s of sources) {
+      try {
+        s.stop();
+      } catch {
+        // Nœud déjà arrêté.
+      }
+    }
+    sources.length = 0;
+    ctx.close().catch(() => {});
   };
 
   return {
@@ -152,21 +206,22 @@ export function createSound(): LoaderSound | null {
         }
       });
 
-      // 3. Filet : bruit passe-bande (1–2 kHz), volume modulé lentement au hasard, qui monte avec le filet.
-      // Contexte repris plus tard (interaction pendant le chargement) : le filet démarre alors, s'il coule encore.
+      // 3. Le café coule : bruit rose passe-bande (600–2 500 Hz, centre et volume modulés
+      // lentement au hasard), fondu d'entrée de 150 ms, et bulles aléatoires.
+      // Contexte repris plus tard (interaction pendant le chargement) : démarre alors, s'il coule encore.
       play((t) => {
         if (!pouring) return;
         const t0 = t + POUR_AT;
+        const end = t0 + 1e4;
         pour = gain(0);
         pour.gain.setValueAtTime(0, t0);
-        pour.gain.linearRampToValueAtTime(0.5, t0 + 0.35);
+        pour.gain.linearRampToValueAtTime(0.6, t0 + 0.15);
         const wobble = gain(0.7, pour);
-        const far = 1e4;
-        run(noiseSource(), filter("bandpass", 1500, 0.9, wobble), t0, t0 + far);
-        // Bruit lu très lentement : valeurs aléatoires interpolées, quelques variations par seconde.
-        const mod = noiseSource();
-        mod.playbackRate.value = 1e-4;
-        run(mod, gain(0.35, wobble.gain), t0, t0 + far);
+        const band = filter("bandpass", 1400, 0.8, wobble);
+        run(noiseSource(), band, t0, end);
+        slowRandom(550, band.frequency, t0, end);
+        slowRandom(0.35, wobble.gain, t0, end);
+        bubbleTimer = setTimeout(bubbles, Math.max(0, (t0 - ctx.currentTime) * 1000));
       }, Infinity);
     },
 
@@ -194,18 +249,22 @@ export function createSound(): LoaderSound | null {
       out.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
     },
 
-    close() {
+    pause(hidden) {
       if (closed) return;
+      (hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+    },
+
+    close(fadeMs = 0) {
+      if (closed) return;
+      stopPour(0.01);
       closed = true;
-      for (const s of sources) {
-        try {
-          s.stop();
-        } catch {
-          // Nœud déjà arrêté.
-        }
+      if (fadeMs <= 0 || ctx.state !== "running") {
+        stopAll();
+        return;
       }
-      sources.length = 0;
-      ctx.close().catch(() => {});
+      out.gain.cancelScheduledValues(ctx.currentTime);
+      out.gain.setTargetAtTime(0, ctx.currentTime, fadeMs / 3000);
+      setTimeout(stopAll, fadeMs);
     },
   };
 }

@@ -39,13 +39,14 @@ export interface MessageCatalog {
 /** Espace insécable (U+00A0), avant « : » et « % » en français. */
 const NBSP = "\u00A0";
 
-/** Textes identiques dans les deux langues (nom de la marque, « Loading », écran LCD). */
-const COMMON = { brand: "Litha Espresso", loading: "Loading", lcdReady: "READY", lcdError: "ERROR" } as const;
+/** Textes identiques dans les deux langues (nom de la marque, écran LCD). */
+const COMMON = { brand: "Litha Espresso", lcdReady: "READY", lcdError: "ERROR" } as const;
 
 export const MESSAGES: Readonly<Record<Lang, MessageCatalog>> = {
   fr: {
     ...COMMON,
     title: "Préparation de votre café",
+    loading: "Chargement",
     message: "Le café infuse, vos données aussi.",
     messageShort: "Ça infuse…",
     ready: "Bon café ☕",
@@ -57,6 +58,7 @@ export const MESSAGES: Readonly<Record<Lang, MessageCatalog>> = {
   en: {
     ...COMMON,
     title: "Preparing your coffee",
+    loading: "Loading",
     message: "The coffee is brewing, and so is your data.",
     messageShort: "Brewing…",
     ready: "Enjoy your coffee ☕",
@@ -82,6 +84,21 @@ export const CSR_MESSAGES: Readonly<Record<Lang, readonly string[]>> = {
     "Litha Espresso's coffee travels by cargo sailboat.",
   ],
 };
+
+/**
+ * Messages humoristiques sous la machine, en rotation toutes les 2 s avec `rotate-messages`
+ * (désactivé par défaut). Ils parlent du café, jamais de l'entreprise.
+ */
+export const ROTATING_MESSAGES: Readonly<Record<Lang, readonly string[]>> = {
+  fr: ["Mouture en cours", "On tasse le café", "L'eau chauffe", "Extraction en cours", "Encore une gorgée de patience"],
+  en: ["Grinding the beans", "Tamping the coffee", "Heating the water", "Extracting", "One more sip of patience"],
+};
+
+/** Pourcentage affiché en texte sous la machine : « 42 % » (fr) ou « 42% » (en). */
+export function percentText(lang: unknown, percent: number): string {
+  const p = Math.floor(Math.min(100, Math.max(0, percent)));
+  return lang === "en" ? `${p}%` : `${p}${NBSP}%`;
+}
 
 /** Nombre de caractères visibles sur l'écran LCD sans défilement. */
 export const LCD_CHARS = 10;

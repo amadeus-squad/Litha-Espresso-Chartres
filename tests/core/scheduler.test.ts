@@ -456,3 +456,30 @@ describe("invariant : un litha-show et un litha-close par chargement affiché", 
     ]);
   });
 });
+
+describe("sortie instantanée (instant) : disparition sans état prêt ni min-duration", () => {
+  const INSTANT: SchedulerConfig = { ...AUTO, instant: true };
+
+  it("finish() pendant brewing : closed tout de suite, litha-ready puis litha-close \"auto\"", () => {
+    const r = simulate(INSTANT, [[0, show], [400, finish]], 400);
+    expect(r.state.status).toBe("closed");
+    expect(r.types).toEqual(["litha-show", "litha-ready", "litha-close"]);
+    expect(r.log.slice(-1)[0]).toMatchObject({ t: 400, detail: { reason: "auto" } });
+    expect(r.deadline).toBeNull();
+  });
+
+  it("aucune durée minimale : fermeture au même instant, même 1 ms après l'affichage", () => {
+    const r = simulate(INSTANT, [[0, show], [301, finish]], 301);
+    expect(r.log.filter((e) => e.type === "litha-close")[0]?.t).toBe(301);
+  });
+
+  it("fail() garde l'état erreur ; finish() avant show-delay reste \"early\"", () => {
+    expect(simulate(INSTANT, [[0, show], [400, fail("x")]], 400).state.status).toBe("error");
+    const early = simulate(INSTANT, [[0, show], [100, finish]], 100);
+    expect(early.log.slice(-1)[0]).toMatchObject({ detail: { reason: "early" } });
+  });
+
+  it("invariant respecté", () => {
+    expectInvariant(simulate(INSTANT, [[0, show], [400, finish], [500, show], [900, finish]]).log);
+  });
+});

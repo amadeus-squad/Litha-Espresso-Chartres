@@ -62,6 +62,10 @@ describe("constants", () => {
       mode: "auto",
       lang: "fr",
       drink: "espresso",
+      exit: "ready",
+      size: "md",
+      backdrop: "none",
+      volume: 0.5,
     });
   });
 

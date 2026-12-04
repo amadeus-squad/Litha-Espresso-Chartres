@@ -20,7 +20,7 @@ describe("textes exacts (docs/design.md)", () => {
     expect(MESSAGES.fr).toEqual({
       title: "Préparation de votre café",
       brand: "Litha Espresso",
-      loading: "Loading",
+      loading: "Chargement",
       message: "Le café infuse, vos données aussi.",
       messageShort: "Ça infuse…",
       ready: "Bon café ☕",
@@ -50,8 +50,9 @@ describe("textes exacts (docs/design.md)", () => {
     });
   });
 
-  it("« Loading » est identique en français et en anglais", () => {
-    expect(MESSAGES.fr.loading).toBe(MESSAGES.en.loading);
+  it("le libellé sous la machine est traduit : « Chargement » / « Loading »", () => {
+    expect(MESSAGES.fr.loading).toBe("Chargement");
+    expect(MESSAGES.en.loading).toBe("Loading");
   });
 
   it("l'ellipse est le caractère … (U+2026)", () => {

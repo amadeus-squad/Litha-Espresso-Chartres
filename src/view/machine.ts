@@ -67,62 +67,21 @@ function bubbles(n: number, seed: number, cx: number, spread: number, y: number,
   return out;
 }
 
-// Chasse (em) des lettres en DejaVu Sans Bold, la police du GIF de référence : sert de repli
-// (rendu côté serveur, navigateur sans canvas) et fixe la largeur visée de l'étiquette.
-const ADVANCE: Record<string, number> = {
-  L: 0.637, i: 0.343, t: 0.478, h: 0.712, a: 0.675, " ": 0.348, E: 0.683, s: 0.595, p: 0.716, r: 0.493, e: 0.678, o: 0.687,
-};
-const LABEL_SIZE = 11;
-const refWidths = (text: string): number[] => Array.from(text, (ch) => (ADVANCE[ch] ?? 0.6) * LABEL_SIZE);
-
-/** Taille de police et largeur de chaque lettre de l'étiquette, en unités SVG. */
-export interface LabelMetrics {
-  readonly size: number;
-  readonly widths: readonly number[];
-}
-
-const metricsCache = new Map<string, LabelMetrics | null>();
-let measureCanvas: HTMLCanvasElement | null = null;
-
-/**
- * Mesure une fois les vrais glyphes avec la police réellement utilisée (canvas hors écran,
- * créé à la demande dans le navigateur, jamais à l'import), puis ajuste la taille pour que
- * l'étiquette ait la largeur de la référence. Résultat mis en cache ; null sans canvas.
- */
-export function measureLabel(text: string, fontFamily: string): LabelMetrics | null {
-  const key = `${fontFamily}|${text}`;
-  const cached = metricsCache.get(key);
-  if (cached !== undefined) return cached;
-  let result: LabelMetrics | null = null;
-  try {
-    if (typeof document !== "undefined") {
-      measureCanvas ??= document.createElement("canvas");
-      const ctx = measureCanvas.getContext("2d");
-      if (ctx) {
-        ctx.font = `700 ${LABEL_SIZE}px ${fontFamily}`;
-        const measured = Array.from(text, (ch) => ctx.measureText(ch).width);
-        const total = measured.reduce((a, b) => a + b, 0);
-        if (total > 0) {
-          const k = Math.min(1.3, Math.max(0.8, refWidths(text).reduce((a, b) => a + b, 0) / total));
-          result = { size: Math.round(LABEL_SIZE * k * 100) / 100, widths: measured.map((w) => w * k) };
-        }
-      }
-    }
-  } catch {
-    result = null;
-  }
-  metricsCache.set(key, result);
-  return result;
-}
+// Chasse (em) des lettres en DejaVu Sans Bold, la police du GIF de référence : largeur de
+// chaque lettre de l'étiquette. Le verre est petit : seul « Litha » y est écrit.
+const ADVANCE: Record<string, number> = { L: 0.637, i: 0.343, t: 0.478, h: 0.712, a: 0.675 };
+const LABEL_SIZE = 20;
+/** Mot écrit sur le verre (le nom complet est sur la machine). */
+export const CUP_WORD = "Litha";
 
 /**
  * Étiquette enroulée autour du verre (cylindre de rayon 64) : chaque lettre suit une légère
  * courbe en sourire, se comprime (scaleX ≈ cos φ) et s'assombrit vers les bords. Les
  * transformations sont calculées une fois, à la création du gabarit, jamais par image.
  */
-export function cupLabel(text: string, metrics?: LabelMetrics | null): string {
+export function cupLabel(text: string = CUP_WORD): string {
   const radius = 64;
-  const widths = metrics?.widths ?? refWidths(text);
+  const widths = Array.from(text, (ch) => (ADVANCE[ch] ?? 0.6) * LABEL_SIZE);
   let pos = -widths.reduce((a, b) => a + b, 0) / 2;
   let out = "";
   Array.from(text).forEach((ch, i) => {
@@ -142,7 +101,7 @@ export function cupLabel(text: string, metrics?: LabelMetrics | null): string {
       `<text transform="translate(${r1(x)} ${r1(y)})rotate(${r1(tilt)})scale(${Math.round(sx * 100) / 100} 1)" opacity="${Math.round((1 - 0.35 * shade) * 100) / 100}">` +
       `<tspan class="l1" x=".8" y=".8">${ch}</tspan><tspan class="l2" x="-.5" y="-.5">${ch}</tspan><tspan class="l3" x="0" y="0" style="fill:${fill}">${ch}</tspan></text>`;
   });
-  return metrics ? `<g style="font-size:${metrics.size}px">${out}</g>` : out;
+  return out;
 }
 
 /** Épaisseur d'une couche (unités SVG) : crème 8, mousse de lait 16, cacao 3. */
@@ -185,8 +144,8 @@ function steam(): string {
   return out;
 }
 
-/** SVG complet ; `drinkLayers` vient de drinkLayersSvg(), `brand` est écrit sur le verre. */
-export function machineSvg(drinkLayers: string, brand: string): string {
+/** SVG complet ; `drinkLayers` vient de drinkLayersSvg(). */
+export function machineSvg(drinkLayers: string): string {
   const ticks = [258, 280, 302, 324].map((y) => `M137 ${y}h5`).join("");
   return `<svg part="machine" class="machine" viewBox="${VIEWBOX}" aria-hidden="true" focusable="false">
 <defs>
@@ -222,7 +181,7 @@ export function machineSvg(drinkLayers: string, brand: string): string {
 <g class="shake">
 <path class="green ol" d="M100 126a22 22 0 0 1 22-22h218a22 22 0 0 1 22 22v58a22 22 0 0 1-22 22H100z" stroke-width="5"/>
 <rect class="green" x="102.6" y="200" width="50.8" height="10"/>
-<path class="hi" d="M122 114h218" stroke-width="3"/>
+<path class="lw" d="M122 114h218" stroke-width="3"/>
 <text class="brand" x="240" y="132"></text>
 <path class="gold" d="M116 194h230"/>
 <rect class="lcd ol" x="150" y="158" width="72" height="28" rx="5" stroke-width="2"/>
@@ -249,7 +208,7 @@ export function machineSvg(drinkLayers: string, brand: string): string {
 <path class="ol" d="M178 310H302V368a36 36 0 0 1-36 36H214a36 36 0 0 1-36-36z" stroke-width="5"/>
 <ellipse class="ol" cx="240" cy="310" rx="64" ry="6" stroke-width="4"/>
 <path class="hl" d="M185.5 309.3Q240 304.7 294.5 309.3" stroke-width="2"/>
-<g class="lbl">${cupLabel(brand)}</g>
+<g class="lbl">${cupLabel()}</g>
 </g>
 <g class="steam">${steam()}</g>
 </svg>`;

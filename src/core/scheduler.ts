@@ -18,6 +18,11 @@ export interface SchedulerConfig {
   readonly dismissible: boolean;
   /** Durée du fondu de fermeture (0 avec prefers-reduced-motion). */
   readonly fadeDuration: number;
+  /**
+   * Sortie instantanée (`exit="instant"`) : finish() ferme tout de suite, sans état prêt ni
+   * min-duration ; la fenêtre disparaît dans la même tâche que l'arrivée de la page suivante.
+   */
+  readonly instant?: boolean;
 }
 
 export interface SchedulerState {
@@ -151,6 +156,7 @@ function transition(state: SchedulerState, action: SchedulerAction, now: number,
       return unchanged;
     case "finish":
       if (s === "pending") return [toClosed(state), [READY, closeEvent("early")]];
+      if (s === "brewing" && config.instant) return [toClosed(state), [READY, closeEvent("auto")]];
       if (s === "brewing") return [{ ...state, status: "ready", finalAt: now }, [READY]];
       return unchanged;
     case "fail":

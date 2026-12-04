@@ -16,11 +16,16 @@ const ATTRIBUTES = [
   ["readyDuration", "ready-duration"],
   ["lang", "lang"],
   ["drink", "drink"],
+  ["volume", "volume"],
+  ["exit", "exit"],
+  ["size", "size"],
+  ["backdrop", "backdrop"],
 ] as const;
 const FLAGS = [
   ["autoClose", "auto-close"],
   ["dismissible", "dismissible"],
   ["sound", "sound"],
+  ["rotateMessages", "rotate-messages"],
 ] as const;
 
 function applyOptions(el: LithaCoffeeLoaderElement, options: LithaLoaderOptions): void {
@@ -31,6 +36,7 @@ function applyOptions(el: LithaCoffeeLoaderElement, options: LithaLoaderOptions)
   }
   for (const [key, attr] of FLAGS) el.toggleAttribute(attr, options[key] === true);
   el.theme = options.theme ?? {};
+  el.texts = options.texts ?? {};
   el.messages = options.messages ? [...options.messages] : [];
   el.defaultMessages = options.defaultMessages !== false;
 }
@@ -58,6 +64,11 @@ export class LithaLoader {
         replace: (next, nextHooks) => loader.#replace(next, nextHooks),
       };
     });
+  }
+
+  /** Alias de wrap(). */
+  static track<T>(operation: PromiseLike<T> | T, options: LithaLoaderOptions = {}): Promise<T> {
+    return LithaLoader.wrap(operation, options);
   }
 
   #options: LithaLoaderOptions;
@@ -89,6 +100,28 @@ export class LithaLoader {
 
   close(): void {
     this.#el?.close();
+  }
+
+  /** Alias de close(). */
+  hide(): void {
+    this.close();
+  }
+
+  /**
+   * Affiche CE loader autour d'une opération (sans fenêtre partagée) : show(), puis finish() ou
+   * fail() à son règlement. Renvoie le résultat ou l'erreur de l'opération, dès sa fin.
+   */
+  track<T>(operation: PromiseLike<T> | T): Promise<T> {
+    this.show();
+    const op = Promise.resolve(operation);
+    op.then(
+      () => this.finish(),
+      (error: unknown) => {
+        const el = this.#el;
+        if (el) el[INTERNAL].failWith(error);
+      },
+    );
+    return op;
   }
 
   /** Retire l'élément et tous les listeners ajoutés, sans événement. Un show() ultérieur en recrée un. */

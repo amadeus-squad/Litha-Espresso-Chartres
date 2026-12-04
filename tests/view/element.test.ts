@@ -68,7 +68,7 @@ describe("enregistrement et Shadow DOM", () => {
     expect(dialog().getAttribute("aria-describedby")).toBe("litha-desc");
     expect(text("#litha-title")).toBe("Préparation de votre café");
     expect(text("#litha-desc")).toBe("Le café infuse, vos données aussi.");
-    expect(text(".lt")).toBe("Loading");
+    expect(text(".lt")).toBe("Chargement");
     expect(button().textContent).toBe("Fermer");
     el.setAttribute("lang", "en");
     expect(text("#litha-title")).toBe("Preparing your coffee");
@@ -80,12 +80,12 @@ describe("enregistrement et Shadow DOM", () => {
     expect(dialog().getAttribute("lang")).toBe("en");
   });
 
-  it("« Litha Espresso » sur la machine et sur le verre (une lettre par groupe, sans logo)", () => {
+  it("« Litha Espresso » sur la machine, « Litha » sur le petit verre (une lettre par groupe, sans logo)", () => {
     expect(text(".brand")).toBe("Litha Espresso");
     const letters = [...el.shadowRoot!.querySelectorAll(".lbl .l3")].map((t) => t.textContent).join("");
-    // Un seul <text> par lettre (ombre, reflet et lettre en <tspan>) : 13 lettres, pas 39 éléments texte.
-    expect(el.shadowRoot!.querySelectorAll(".lbl text")).toHaveLength(13);
-    expect(letters).toBe("LithaEspresso");
+    // Un seul <text> par lettre (ombre, reflet et lettre en <tspan>).
+    expect(el.shadowRoot!.querySelectorAll(".lbl text")).toHaveLength(5);
+    expect(letters).toBe("Litha");
   });
 });
 

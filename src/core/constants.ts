@@ -5,6 +5,8 @@
 
 /** Nom de la balise du Web Component. */
 export const TAG_NAME = "litha-coffee-loader";
+/** Alias de la balise, enregistré aussi : <litha-loader>. */
+export const ALIAS_TAG_NAME = "litha-loader";
 
 /** Noms des événements DOM (CustomEvent, bubbles et composed). */
 export const EVENTS = {
@@ -25,6 +27,9 @@ export const STATES = ["idle", "pending", "brewing", "ready", "error", "closing"
 export const MODES = ["auto", "determinate", "indeterminate"] as const;
 export const LANGS = ["fr", "en"] as const;
 export const DRINK_NAMES = ["espresso", "long", "cappuccino"] as const;
+export const EXITS = ["ready", "instant"] as const;
+export const SIZES = ["sm", "md", "lg"] as const;
+export const BACKDROPS = ["none", "dim", "blur"] as const;
 
 /** Valeurs par défaut des attributs. */
 export const DEFAULTS = {
@@ -34,7 +39,17 @@ export const DEFAULTS = {
   mode: "auto",
   lang: "fr",
   drink: "espresso",
+  exit: "ready",
+  size: "md",
+  backdrop: "none",
+  volume: 0.5,
 } as const;
+
+/** Coupure du son quand la fenêtre disparaît : fondu de 60 ms (≤ 80 ms), puis arrêt. */
+export const SOUND_FADE_MS = 60;
+
+/** Rotation des messages humoristiques sous la machine (`rotate-messages`), en ms. */
+export const ROTATE_MS = 2000;
 
 /** τ de la courbe indéterminée 90 × (1 − e^(−t/τ)), en ms. */
 export const TAU_MS = 3000;

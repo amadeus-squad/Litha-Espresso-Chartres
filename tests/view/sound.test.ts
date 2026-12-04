@@ -47,6 +47,7 @@ class FakeAudioContext {
   sampleRate = 8000;
   destination = {};
   sources: FakeSource[] = [];
+  gains: Array<{ gain: ReturnType<typeof param> }> = [];
   closeCalls = 0;
   constructor() {
     FakeAudioContext.instances.push(this);
@@ -61,7 +62,9 @@ class FakeAudioContext {
     return Promise.resolve();
   }
   createGain() {
-    return { gain: param(1), connect: vi.fn() };
+    const g = { gain: param(1), connect: vi.fn() };
+    this.gains.push(g);
+    return g;
   }
   createBiquadFilter() {
     return { type: "lowpass", frequency: param(), Q: param(), connect: vi.fn() };
@@ -86,7 +89,12 @@ class FakeAudioContext {
 // ---------------------------------------------------------------- outils
 
 const contexts = (): FakeAudioContext[] => FakeAudioContext.instances;
-const tick = (ms = 0): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
+/** Laisse passer les timers, puis le chargement du module du son (import dynamique). */
+const tick = async (ms = 0): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(ms);
+  await vi.dynamicImportSettled();
+  await vi.advanceTimersByTimeAsync(0);
+};
 let el: HTMLElement & { show(): void; finish(): void; fail(m?: string): void; close(): void };
 
 async function display(attrs: Record<string, string> = {}): Promise<void> {
@@ -173,7 +181,7 @@ describe("avec `sound`", () => {
     el.fail();
     await tick();
     el.close();
-    await tick(300);
+    await tick(400);
     const [ctx] = contexts();
     expect(allStopped(ctx)).toBe(true);
     expect(ctx.closeCalls).toBe(1);
@@ -183,6 +191,8 @@ describe("avec `sound`", () => {
     await display({ sound: "" });
     await tick(1000);
     el.remove();
+    // Fondu de 60 ms (≤ 80 ms) puis arrêt de tous les nœuds.
+    await tick(80);
     const [ctx] = contexts();
     expect(allStopped(ctx)).toBe(true);
     expect(ctx.closeCalls).toBe(1);
@@ -193,12 +203,13 @@ describe("avec `sound`", () => {
     el.finish();
     await tick(300);
     el.show();
-    await tick();
+    await tick(80);
     expect(contexts()).toHaveLength(2);
     expect(contexts()[0].closeCalls).toBe(1);
     expect(allStopped(contexts()[0])).toBe(true);
     expect(contexts()[1].closeCalls).toBe(0);
     el.remove();
+    await tick(80);
     expect(contexts()[1].closeCalls).toBe(1);
   });
 
@@ -240,5 +251,48 @@ describe("avec `sound`", () => {
   it("mouvements normaux : le broyage joue", async () => {
     await display({ sound: "" });
     expect(contexts()[0].sources.some((s) => s.type === "sawtooth")).toBe(true);
+  });
+});
+
+describe("café qui coule (réaliste) et volume", () => {
+  it("fondu d'entrée de 150 ms sur le café qui coule", async () => {
+    await display({ sound: "" });
+    const [ctx] = contexts();
+    // Le gain du café qui coule : rampe linéaire jusqu'à t0 + 0,15 s (t0 = +0,3 s).
+    const gains = ctx.gains;
+    const ramp = gains.flatMap((g) => g.gain.linearRampToValueAtTime.mock.calls).find(([, t]) => Math.abs((t as number) - 0.45) < 1e-9);
+    expect(ramp).toBeDefined();
+  });
+
+  it("bulles aléatoires programmées pendant la coulée, plus aucune après l'arrêt", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.9);
+    await display({ sound: "" });
+    const [ctx] = contexts();
+    const before = ctx.sources.length;
+    await tick(2000);
+    expect(ctx.sources.length).toBeGreaterThan(before);
+    el.remove();
+    await tick(80);
+    const after = ctx.sources.length;
+    await tick(2000);
+    expect(ctx.sources.length).toBe(after);
+  });
+
+  it("volume : gain général = 0,24 × volume (0,5 par défaut → 0,12)", async () => {
+    await display({ sound: "" });
+    expect(contexts()[0].gains[0]!.gain.value).toBeCloseTo(0.12);
+    el.remove();
+    await display({ sound: "", volume: "1" });
+    expect(contexts()[1].gains[0]!.gain.value).toBeCloseTo(0.24);
+  });
+
+  it("le son s'arrête au moment où la fenêtre disparaît : fondu ≤ 80 ms", async () => {
+    await display({ sound: "", exit: "instant" });
+    el.finish();
+    const [ctx] = contexts();
+    expect(ctx.closeCalls).toBe(0);
+    await tick(80);
+    expect(ctx.closeCalls).toBe(1);
+    expect(allStopped(ctx)).toBe(true);
   });
 });
