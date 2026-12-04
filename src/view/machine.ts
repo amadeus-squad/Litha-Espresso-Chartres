@@ -67,20 +67,62 @@ function bubbles(n: number, seed: number, cx: number, spread: number, y: number,
   return out;
 }
 
-// Chasse (em) des lettres de « Litha Espresso » en sans-serif grasse, pour l'étiquette.
+// Chasse (em) des lettres en DejaVu Sans Bold, la police du GIF de référence : sert de repli
+// (rendu côté serveur, navigateur sans canvas) et fixe la largeur visée de l'étiquette.
 const ADVANCE: Record<string, number> = {
   L: 0.637, i: 0.343, t: 0.478, h: 0.712, a: 0.675, " ": 0.348, E: 0.683, s: 0.595, p: 0.716, r: 0.493, e: 0.678, o: 0.687,
 };
+const LABEL_SIZE = 11;
+const refWidths = (text: string): number[] => Array.from(text, (ch) => (ADVANCE[ch] ?? 0.6) * LABEL_SIZE);
+
+/** Taille de police et largeur de chaque lettre de l'étiquette, en unités SVG. */
+export interface LabelMetrics {
+  readonly size: number;
+  readonly widths: readonly number[];
+}
+
+const metricsCache = new Map<string, LabelMetrics | null>();
+let measureCanvas: HTMLCanvasElement | null = null;
+
+/**
+ * Mesure une fois les vrais glyphes avec la police réellement utilisée (canvas hors écran,
+ * créé à la demande dans le navigateur, jamais à l'import), puis ajuste la taille pour que
+ * l'étiquette ait la largeur de la référence. Résultat mis en cache ; null sans canvas.
+ */
+export function measureLabel(text: string, fontFamily: string): LabelMetrics | null {
+  const key = `${fontFamily}|${text}`;
+  const cached = metricsCache.get(key);
+  if (cached !== undefined) return cached;
+  let result: LabelMetrics | null = null;
+  try {
+    if (typeof document !== "undefined") {
+      measureCanvas ??= document.createElement("canvas");
+      const ctx = measureCanvas.getContext("2d");
+      if (ctx) {
+        ctx.font = `700 ${LABEL_SIZE}px ${fontFamily}`;
+        const measured = Array.from(text, (ch) => ctx.measureText(ch).width);
+        const total = measured.reduce((a, b) => a + b, 0);
+        if (total > 0) {
+          const k = Math.min(1.3, Math.max(0.8, refWidths(text).reduce((a, b) => a + b, 0) / total));
+          result = { size: Math.round(LABEL_SIZE * k * 100) / 100, widths: measured.map((w) => w * k) };
+        }
+      }
+    }
+  } catch {
+    result = null;
+  }
+  metricsCache.set(key, result);
+  return result;
+}
 
 /**
  * Étiquette enroulée autour du verre (cylindre de rayon 64) : chaque lettre suit une légère
  * courbe en sourire, se comprime (scaleX ≈ cos φ) et s'assombrit vers les bords. Les
  * transformations sont calculées une fois, à la création du gabarit, jamais par image.
  */
-export function cupLabel(text: string): string {
-  const size = 11;
+export function cupLabel(text: string, metrics?: LabelMetrics | null): string {
   const radius = 64;
-  const widths = Array.from(text, (ch) => (ADVANCE[ch] ?? 0.6) * size);
+  const widths = metrics?.widths ?? refWidths(text);
   let pos = -widths.reduce((a, b) => a + b, 0) / 2;
   let out = "";
   Array.from(text).forEach((ch, i) => {
@@ -98,7 +140,7 @@ export function cupLabel(text: string): string {
       `<g transform="translate(${r1(x)} ${r1(y)})rotate(${r1(tilt)})scale(${Math.round(sx * 100) / 100} 1)" opacity="${Math.round((1 - 0.35 * shade) * 100) / 100}">` +
       `<text class="l1" x=".8" y=".8">${ch}</text><text class="l2" x="-.5" y="-.5">${ch}</text><text class="l3" style="fill:${fill}">${ch}</text></g>`;
   });
-  return out;
+  return metrics ? `<g style="font-size:${metrics.size}px">${out}</g>` : out;
 }
 
 /** Épaisseur d'une couche (unités SVG) : crème 8, mousse de lait 16, cacao 3. */
@@ -135,7 +177,7 @@ function steam(): string {
   let out = "";
   [214, 240, 264, 228, 252].forEach((x, i) => {
     for (let k = 0; k < 2; k++) {
-      out += `<g class="sw" style="--x:${i % 2 ? 10 : -6}px;animation-delay:-${r1(i * 0.45 + k * 1.2)}s"><g transform="translate(${x} 306)"><use href="#lwp" class="w1" stroke="url(#lg-t)"/><use href="#lwp" class="w2" stroke="url(#lg-s)"/></g></g>`;
+      out += `<g class="sw" style="--x:${i % 2 ? 10 : -6}px;animation-delay:-${r1(i * 0.45 + k * 1.2)}s"><g transform="translate(${x} 306)"><use href="#lwp" class="w1" stroke="url(#lg-t)"/><use href="#lwp" class="w2" stroke="url(#lg-s)"/><use href="#lwp" class="w3" stroke="url(#lg-s)"/></g></g>`;
     }
   });
   return out;
@@ -152,11 +194,11 @@ export function machineSvg(drinkLayers: string, brand: string): string {
 <clipPath id="lc-cup"><path d="M180.5 312.5H299.5V368a33.5 33.5 0 0 1-33.5 33.5H214a33.5 33.5 0 0 1-33.5-33.5z"/></clipPath>
 <clipPath id="lc-str"><rect x="230" y="238" width="20" height="163"/></clipPath>
 <linearGradient id="lg-c" gradientUnits="userSpaceOnUse" x1="178" x2="302"><stop offset="0" stop-color="#140A04" stop-opacity=".45"/><stop offset=".15" stop-color="#140A04" stop-opacity=".19"/><stop offset=".3" stop-color="#140A04" stop-opacity=".05"/><stop offset=".5" stop-color="#140A04" stop-opacity="0"/><stop offset=".7" stop-color="#140A04" stop-opacity=".07"/><stop offset=".85" stop-color="#140A04" stop-opacity=".25"/><stop offset="1" stop-color="#140A04" stop-opacity=".55"/></linearGradient>
-<linearGradient id="lg-s" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="lg-t" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#968C86" stop-opacity="0"/><stop offset=".35" stop-color="#968C86" stop-opacity=".35"/><stop offset="1" stop-color="#968C86" stop-opacity="0"/></linearGradient>
+<linearGradient id="lg-s" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".4" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="lg-t" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#968C86" stop-opacity="0"/><stop offset=".4" stop-color="#968C86" stop-opacity=".22"/><stop offset="1" stop-color="#968C86" stop-opacity="0"/></linearGradient>
 <radialGradient id="lg-sh"><stop offset="0" stop-color="#281E14" stop-opacity=".26"/><stop offset="1" stop-color="#281E14" stop-opacity="0"/></radialGradient>
 <g id="lb"><ellipse rx="5.5" ry="3.5" fill="#5C361E" stroke="#28180E"/><path d="M-3.3-.2Q0-2.8 3.3-.2" fill="none" stroke="#28180E"/><ellipse cx="-1.2" cy="-1.6" rx="1.2" ry=".9" fill="#AA7850" opacity=".5"/></g>
-<path id="lwp" d="M0 0c-5-5 5-9 0-14s5-9 0-14 5-9 0-13"/>
+<path id="lwp" d="M0 0c-8-6 8-12 0-18s8-12 0-18 8-11 0-16"/>
 </defs>
 <ellipse cx="239" cy="420" rx="172" ry="15" fill="url(#lg-sh)"/>
 <g class="shake">

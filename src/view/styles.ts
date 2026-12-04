@@ -117,13 +117,15 @@ dialog{padding:12px 16px}
 .stream path{stroke:#8C5F41;stroke-width:1.2}
 .cb circle{fill:none;stroke:#BE8C64;stroke-width:.8;opacity:0}
 .shine path{fill:#fff;fill-opacity:.31}
-.lbl text{font:700 11px var(--litha-font);text-anchor:middle}
+.lbl{font:700 11px var(--litha-font)}
+.lbl text{text-anchor:middle}
 .l1{fill:#140C06;fill-opacity:.43}
 .l2{fill:#FAF5E6;fill-opacity:.78}
 .l3{stroke:#FAF5E6;stroke-opacity:.92;stroke-width:1.8;stroke-linejoin:round;paint-order:stroke}
-.sw use{fill:none;stroke-linecap:round}
-.w1{stroke-width:12}
-.w2{stroke-width:5}
+.sw use{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.w1{stroke-width:24}
+.w2{stroke-width:14;opacity:.55}
+.w3{stroke-width:6;opacity:.8}
 
 ${BOXED}{transform-box:fill-box;transform-origin:50% 50%}
 .cup,.pm,.sw{transform-origin:50% 100%}
@@ -132,28 +134,28 @@ ${BOXED}{transform-box:fill-box;transform-origin:50% 50%}
 .stream{transform:translateY(-163px)}
 .spill{transform:scaleX(.2)}
 
-[data-state=brewing] .shake{animation:l-shk .14s linear infinite alternate}
-[data-state=brewing] .pe{animation:l-jig .53s ease-in-out infinite alternate}
-[data-state=brewing] .pm{animation:l-swirl 1.25s ease-in-out infinite alternate}
-[data-state=brewing] .wa1{animation:l-x .8s linear infinite;--w:-20px}
-[data-state=brewing] .wa2{animation:l-x .67s linear infinite;--w:18px}
+[data-state=brewing] .shake{animation:l-shk .14s linear .3s infinite alternate}
+[data-state=brewing] .pe{animation:l-jig .53s ease-in-out .3s infinite alternate}
+[data-state=brewing] .pm{animation:l-swirl 1.25s ease-in-out .3s infinite alternate}
+[data-state=brewing] .wa1{animation:l-x .8s linear .3s infinite;--w:-20px}
+[data-state=brewing] .wa2{animation:l-x .67s linear .3s infinite;--w:18px}
 [data-state=brewing] .wb circle{animation:l-wb 2s linear infinite}
 .wv path{animation:l-x 1s linear infinite}
 [data-state=brewing] .cb circle,[data-state=finishing] .cb circle,[data-final=ready] .cb circle{animation:l-cb 4s linear infinite}
-[data-state=brewing] .mid{transform:translateY(1px)}
+[data-state=brewing] .mid{transform:translateY(1px);transition:transform 0s .3s}
 [data-state=brewing] .led{opacity:1;animation:l-flick .25s steps(1)}
 [data-state=brewing] .glow{animation:l-glow .9s ease-in-out infinite alternate}
 [data-state=finishing] .led,[data-final] .led{opacity:1}
 [data-final] .glow{opacity:.2}
-[data-state=brewing] .stream{animation:l-grow .35s ease-in forwards}
+[data-state=brewing] .stream{animation:l-grow .35s ease-in .3s forwards}
 [data-state=finishing] .stream,[data-final=error] .stream{transform:none;animation:l-fall .3s ease-in forwards}
-[data-state=brewing] .dr{opacity:1;transition:opacity .15s .3s}
+[data-state=brewing] .dr{opacity:1;transition:opacity .15s .6s}
 [data-state=finishing] .dr,[data-final] .dr{opacity:1}
-[data-state=brewing] .spl circle{animation:l-spl .3s linear .35s infinite}
+[data-state=brewing] .spl circle{animation:l-spl .3s linear .65s infinite}
 [data-state=brewing] .spl circle:nth-child(2n){animation-name:l-spr}
-.spl circle:nth-child(2){animation-delay:.42s}
-.spl circle:nth-child(3){animation-delay:.5s}
-.spl circle:nth-child(4){animation-delay:.57s}
+.spl circle:nth-child(2){animation-delay:.72s}
+.spl circle:nth-child(3){animation-delay:.8s}
+.spl circle:nth-child(4){animation-delay:.87s}
 [data-state=brewing] .dots i,[data-state=finishing] .dots i{animation:l-dot .98s ease-in-out infinite}
 .dots i:nth-child(2){animation-delay:.125s}
 .dots i:nth-child(3){animation-delay:.25s}
@@ -188,7 +190,7 @@ ${BOXED}{transform-box:fill-box;transform-origin:50% 50%}
 @keyframes l-blink{50%{opacity:.55}}
 @keyframes l-bounce{40%{transform:translateY(-4px)}75%{transform:translateY(1px)}}
 @keyframes l-shine{from{transform:none}to{transform:translateX(184px)}}
-@keyframes l-steam{0%{transform:translate(0,0) scale(.8);opacity:0}30%{opacity:.9}100%{transform:translate(var(--x),-70px) scale(1.6);opacity:0}}
+@keyframes l-steam{0%{transform:translate(0,0) scale(.8);opacity:0}30%{opacity:.85}100%{transform:translate(var(--x),-80px) scale(1.9);opacity:0}}
 @keyframes l-pop{from{transform:scale(.52);opacity:0}to{transform:none;opacity:1}}
 @keyframes l-in{to{opacity:1}}
 

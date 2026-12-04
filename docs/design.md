@@ -38,8 +38,8 @@ Le SVG n'a aucune taille fixe en pixels.
 | Plateau | Plateau vert plat (même vert que la machine) avec un liseré clair. Pas de soucoupe, de grille ni de buse vapeur. |
 | Verre | **Transparent** (blanc à 27 % d'opacité), côtés droits, fond arrondi (rayon 36), bord elliptique en 3D avec reflet, **anse** de 36 × 36 placée haut près du bord, trois bandes de lumière verticales. |
 | Boisson | Couches à surface ondulée (crème claire sur café foncé), ombrage cylindrique (bords plus sombres, droite un peu plus), petites bulles qui montent, éclaboussures où le filet touche la surface. `clipPath` statique en forme d'intérieur du verre. |
-| Étiquette du verre | « Litha Espresso » enroulé autour du cylindre (rayon 64) : chaque lettre suit une légère courbe en sourire, se comprime (`scaleX ≈ cos φ`), s'assombrit et s'estompe vers les bords ; contour crème et ombre foncée décalée pour un effet gravé, dans le vert de la machine. Transformations **calculées une fois** à la création du gabarit, jamais par image. |
-| Vapeur (état prêt) | Cinq volutes sinueuses, deux phases chacune ; traits en dégradé (transparent → blanc → transparent) en deux épaisseurs pour adoucir les bords, **sans filtre de flou**. |
+| Étiquette du verre | « Litha Espresso » enroulé autour du cylindre (rayon 64). Au premier affichage, la largeur réelle de chaque glyphe est mesurée une fois avec la police utilisée (canvas hors écran créé à la demande, jamais à l'import ; résultat en cache), et la taille de police est ajustée pour que l'étiquette ait la largeur de la référence (environ 85 unités) ; sans canvas, largeurs de DejaVu Sans Bold. Chaque lettre suit une légère courbe en sourire, se comprime (`scaleX ≈ cos φ`), s'assombrit et s'estompe vers les bords ; contour crème et ombre foncée décalée pour un effet gravé, dans le vert de la machine. Transformations **calculées une fois** (à la création du gabarit, puis au premier affichage avec les largeurs mesurées), jamais par image. |
+| Vapeur (état prêt) | Cinq volutes sinueuses, deux phases chacune ; trois traits superposés en dégradé (transparent → blanc → transparent), larges de 24, 14 et 6 unités, pour des bords doux, **sans filtre de flou**. |
 | Flaque (état erreur) | Petite ellipse de café sur le plateau, à droite du verre. |
 
 ## Animations
@@ -54,9 +54,9 @@ qui a un attribut `transform` (fill-box décalerait le centre de cet attribut).
 | Tas de grains | `translateY` 0 → 78 | Suit le niveau : le tas s'enfonce dans la machine, vide quand le verre est plein. |
 | Grains du bord / du centre | `translate`, `rotate` ±4° | Pendant la coulée : les grains frémissent ; ceux du centre se creusent (4 px) et tourbillonnent (1,25 s). |
 | Eau | `translateY` 0 → 64,4 | Suit le niveau ; s'arrête à 30 % de la hauteur, ne se vide jamais. Vagues en `translateX` (0,8 et 0,67 s), bulles claires qui montent (1,5 à 2,8 s). |
-| Voyant | `opacity`, `scale` | S'allume en clignotant deux fois (250 ms), puis halo qui pulse (0,9 s). |
+| Voyant | `opacity`, `scale` | S'allume en clignotant deux fois (250 ms), puis halo qui pulse (0,9 s). La coulée (filet, vibration, grains, eau) commence **300 ms** après l'allumage, comme dans la référence. |
 | Bouton du milieu | `translateY(1px)` | Enfoncé pendant la coulée. |
-| Filet | `translateY` | Pousse depuis le bec (350 ms, accélération), largeur constante ; à la fin, se détache du bec et sa queue tombe dans le verre (300 ms). Aucune oscillation. |
+| Filet | `translateY` | Pousse depuis le bec (350 ms, accélération, après 300 ms de démarrage), largeur constante ; à la fin, se détache du bec et sa queue tombe dans le verre (300 ms). Aucune oscillation. |
 | Boisson | `translateY` 75 → 0 | Suit le niveau ; apparaît (`opacity`) quand le filet atteint le fond. Mode déterminé : transition de 300 ms (100 ms avec mouvements réduits) ; mode indéterminé : `requestAnimationFrame`. |
 | Vagues de la boisson | `translateX` d'une longueur d'onde | Crème λ 64 en 1,12 s, café λ 52 en sens inverse en 0,86 s ; à l'état prêt, fondu enchaîné (1 s) vers une surface calme. |
 | Bulles, éclaboussures | `translate`, `opacity` | Bulles 3 à 5 s ; quatre gouttelettes en arc, 300 ms, décalées. |
@@ -64,7 +64,7 @@ qui a un attribut `transform` (fill-box décalerait le centre de cet attribut).
 | « Loading » | `translateY(-4px)` | Trois points en vague (0,98 s, décalés de 125 ms). |
 | Verre (état prêt) | `translateY` | Petit rebond (400 ms). |
 | Reflet (état prêt) | `translateX` | Bande claire qui traverse le verre (500 ms). |
-| Vapeur (état prêt) | `translate`, `scale`, `opacity` | Monte de 70 unités en s'élargissant et en s'estompant (2,4 s, en boucle) ; apparition en 500 ms. |
+| Vapeur (état prêt) | `translate`, `scale`, `opacity` | Monte de 80 unités en s'élargissant (× 1,9) et en s'estompant (2,4 s, en boucle) ; apparition en 500 ms. |
 | « Bon café ☕ » | `scale` 0,52 → 1, `opacity` | Grandit et devient net avec la vapeur (550 ms). |
 | « Prêt à être dégusté » | `opacity` | Apparaît après (de 450 à 700 ms). |
 | Flaque (erreur) | `scaleX`, `opacity` | S'étale (600 ms). |
@@ -79,7 +79,7 @@ grossissement, la montée finale du café dure 100 ms et le fondu de fermeture 0
 
 ## Écran LCD et textes sous la machine
 
-- **Pendant la coulée** : l'écran affiche le pourcentage entier pendant 1 s, puis le message
+- **Pendant la coulée** : l'écran affiche le pourcentage entier, aligné à droite sur trois caractères en police monospace comme un afficheur (« ␣␣0% » … « 100% »), pendant 1 s, puis le message
   **défile une fois** de droite à gauche dans l'écran (80 px/s, environ 3,7 s pour le message
   français), puis le pourcentage revient jusqu'à l'état prêt.
 - **Message** : un seul. Par défaut, le message humoristique ci-dessous ; le **premier**
@@ -232,6 +232,7 @@ Seuls les couleurs et les couches changent, jamais le minutage. Couches du haut 
 | Fermeture automatique | `max(visible + min-duration, final + ready-duration)` | — |
 | Fondu de fermeture (`FADE_MS`) | 250 ms | 0 avec `prefers-reduced-motion`. |
 | Écran LCD | 1000 ms de pourcentage, puis défilement unique à 80 px/s | Mouvements réduits : alternance toutes les 3000 ms. |
+| Démarrage | 300 ms | Le voyant s'allume (deux clignotements) avant la coulée. |
 | Apparition du filet | 350 ms | Le café apparaît quand le filet atteint le fond. |
 
 **État prêt** (temps depuis `finish()`) : le café monte à 100 % et le filet se détache

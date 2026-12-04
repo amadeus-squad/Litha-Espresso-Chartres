@@ -30,7 +30,7 @@ import {
   type SchedulerState,
 } from "../core/scheduler";
 import type { LithaDrink, LithaLang, LithaMode, LithaTheme } from "../types";
-import { drinkLayersSvg, levelOffsets } from "./machine";
+import { cupLabel, drinkLayersSvg, levelOffsets, measureLabel } from "./machine";
 import { STYLES } from "./styles";
 import { createTemplate } from "./template";
 
@@ -81,6 +81,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   private readonly pctEl: SVGTextElement;
   private readonly msgEl: SVGTextElement;
   private readonly brandEl: SVGTextElement;
+  private readonly labelEl: SVGGElement;
   private readonly titleEl: HTMLElement;
   private readonly descEl: HTMLElement;
   private readonly loadingEl: HTMLElement;
@@ -108,6 +109,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   private raf = 0;
   private stopMotion: (() => void) | null = null;
   private reflecting = false;
+  private labelMeasured = false;
   private busy = false;
   private readonly queue: SchedulerAction[] = [];
 
@@ -127,6 +129,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.pctEl = $(".pct");
     this.msgEl = $(".msg");
     this.brandEl = $(".brand");
+    this.labelEl = $(".lbl");
     this.titleEl = $("#litha-title");
     this.descEl = $("#litha-desc");
     this.loadingEl = $(".lt");
@@ -282,6 +285,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
       this.applyMotion();
     });
     this.applyTexts();
+    this.measureLabel();
     const s = this.state.status;
     if ((s === "brewing" || s === "ready" || s === "error") && !this.dialog.open) this.dialog.showModal();
     else if (this.hasAttribute("open") && (s === "idle" || s === "closed")) this.show();
@@ -511,9 +515,21 @@ export class LithaCoffeeLoaderElement extends BaseElement {
 
   // ---------------------------------------------------------------- écran LCD
 
-  /** Pourcentage entier, seulement quand l'écran l'affiche. */
+  /** Pourcentage entier aligné à droite comme un afficheur (« ␣␣0% » … « 100% »), si l'écran l'affiche. */
   private showPercent(): void {
-    if (this.lcdMode === "pct") this.pctEl.textContent = `${Math.floor(this.lastLevel)}%`;
+    if (this.lcdMode === "pct") this.pctEl.textContent = `${String(Math.floor(this.lastLevel)).padStart(3, "\u00A0")}%`;
+  }
+
+  /**
+   * Étiquette du verre : positions des lettres recalculées une fois, au premier affichage,
+   * avec les largeurs réelles des glyphes de la police utilisée (mises en cache).
+   */
+  private measureLabel(): void {
+    if (this.labelMeasured || typeof getComputedStyle !== "function") return;
+    this.labelMeasured = true;
+    const brand = getCatalog("fr").brand;
+    const metrics = measureLabel(brand, getComputedStyle(this.labelEl).fontFamily);
+    if (metrics) this.labelEl.innerHTML = cupLabel(brand, metrics);
   }
 
   /** Pourcentage 1 s, puis un seul défilement du message, puis le pourcentage jusqu'à READY. */

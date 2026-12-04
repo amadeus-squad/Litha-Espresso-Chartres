@@ -361,12 +361,23 @@ describe("progression (F3–F6)", () => {
 });
 
 describe("écran LCD : un seul message, défilé une fois (F12)", () => {
+  it("pourcentage aligné à droite sur 3 caractères (« ␣␣0% » … « 100% »)", () => {
+    el.mode = "determinate";
+    el.show();
+    vi.advanceTimersByTime(300);
+    expect(lcd()).toBe("\u00A0\u00A00%");
+    el.setProgress(7);
+    expect(lcd()).toBe("\u00A0\u00A07%");
+    el.setProgress(100);
+    expect(lcd()).toBe("100%");
+  });
+
   it("pourcentage pendant 1 s, puis le message défile une fois, puis le pourcentage revient", () => {
     el.mode = "determinate";
     el.show();
     vi.advanceTimersByTime(300);
     el.setProgress(42);
-    expect(lcd()).toBe("42%");
+    expect(lcd()).toBe("\u00A042%");
     expect(dialog().dataset.lcd).toBeUndefined();
     vi.advanceTimersByTime(1000);
     expect(dialog().dataset.lcd).toBe("msg");
@@ -374,7 +385,7 @@ describe("écran LCD : un seul message, défilé une fois (F12)", () => {
     vi.advanceTimersByTime(10_000);
     expect(dialog().dataset.lcd).toBeUndefined();
     el.setProgress(60);
-    expect(lcd()).toBe("60%");
+    expect(lcd()).toBe("\u00A060%");
     vi.advanceTimersByTime(20_000);
     expect(dialog().dataset.lcd).toBeUndefined();
   });
@@ -393,7 +404,7 @@ describe("écran LCD : un seul message, défilé une fois (F12)", () => {
     el.show();
     vi.advanceTimersByTime(5000);
     expect(dialog().dataset.lcd).toBeUndefined();
-    expect(lcd()).toBe("0%");
+    expect(lcd()).toBe("\u00A0\u00A00%");
     expect(text("#litha-desc")).toBe("");
   });
 });
