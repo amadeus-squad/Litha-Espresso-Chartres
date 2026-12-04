@@ -29,10 +29,11 @@ interface Settings {
   scheme: Scheme;
   autoClose: boolean;
   dismissible: boolean;
+  sound: boolean;
 }
 
 const STORAGE_KEY = "litha-demo-settings";
-const DEFAULT_SETTINGS: Settings = { drink: "espresso", lang: "fr", scheme: "", autoClose: true, dismissible: false };
+const DEFAULT_SETTINGS: Settings = { drink: "espresso", lang: "fr", scheme: "", autoClose: true, dismissible: false, sound: false };
 
 function loadSettings(): Settings {
   try {
@@ -56,8 +57,8 @@ function applySettings(): void {
 
 /** Options du loader pour une navigation : réglages de la page Paramètres, plus un fait RSE éventuel. */
 function loaderOptions(messages: string[]): LithaLoaderOptions {
-  const { drink, lang, autoClose, dismissible } = settings;
-  return { drink, lang, autoClose, dismissible, messages };
+  const { drink, lang, autoClose, dismissible, sound } = settings;
+  return { drink, lang, autoClose, dismissible, sound, messages };
 }
 
 function saveSettings(next: Partial<Settings>): void {
@@ -213,6 +214,7 @@ const data = await LithaLoader.wrap(fetch("/api/data").then((r) => r.json()));`)
         </label>
         <label class="check"><input type="checkbox" name="autoClose" /> Fermer automatiquement le loader</label>
         <label class="check"><input type="checkbox" name="dismissible" /> Autoriser Échap pendant le chargement</label>
+        <label class="check"><input type="checkbox" name="sound" /> Son (déclic, broyage, filet, « ding »)</label>
       </form>`,
   },
 };
@@ -226,7 +228,7 @@ function bindSettingsForm(): void {
     select.value = settings[name];
     select.addEventListener("change", () => saveSettings({ [name]: select.value }));
   }
-  for (const name of ["autoClose", "dismissible"] as const) {
+  for (const name of ["autoClose", "dismissible", "sound"] as const) {
     const box = form.elements.namedItem(name) as HTMLInputElement;
     box.checked = settings[name];
     box.addEventListener("change", () => saveSettings({ [name]: box.checked }));

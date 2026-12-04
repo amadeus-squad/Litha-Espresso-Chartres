@@ -43,7 +43,7 @@
 | `view/template.ts` | Contenu du Shadow DOM : `<dialog>`, titre, scène, message, région live (`.live`, `aria-live="polite"`), bouton « Fermer » ; expose les six `::part()`. | F1, F2, F7, F8, F11 |
 | `view/machine.ts` | SVG de la machine et du verre : `viewBox`, `clipPath` statique, café en `translateY`, couches de boisson, vapeur, grains, gouttes. | F2, F16, F19 |
 | `view/styles.ts` | CSS : tokens `--litha-*` (clair/sombre), animations `transform`/`opacity`, fondu, `prefers-reduced-motion`, media queries responsive. | F2, F8, F19 |
-| `view/sound.ts` | Sons courts synthétisés par la Web Audio API ; `AudioContext` créé à l'affichage seulement si `sound` est présent, jamais à l'import. | F18 |
+| `view/sound.ts` | Sons courts synthétisés par la Web Audio API (déclic, broyage, filet, « ding », « bloop ») : `createSound()` crée l'`AudioContext` à l'affichage seulement si `sound` est présent, jamais à l'import ; la vue appelle `start`, `ready`, `error`, `fade` et `close`. Contexte suspendu : silence, sans erreur. | F18 |
 | `a11y/aria.ts` | `role="progressbar"`, `aria-valuemin`/`aria-valuemax`, `aria-valuenow` et `aria-valuetext` en mode déterminé uniquement, `aria-labelledby`. | F1, F3, F15 |
 | `a11y/live-region.ts` | Annonces `aria-live="polite"` : `crossedMilestone()` (plus haut palier franchi, les paliers 25/50/75 % étant passés par la vue depuis `core/constants.ts`) et `announce()` ; la vue annonce les paliers (mode déterminé), l'état prêt et l'état erreur. | F3, F7, F11 |
 | `a11y/motion.ts` | Lecture et suivi de `prefers-reduced-motion: reduce`. | F2 |
@@ -211,7 +211,8 @@ Exécuté à la fermeture (`closing` → `closed`) **et** dans `disconnectedCall
 - annulation de l'animation de défilement de l'écran LCD (Web Animations API) ;
 - `cancelAnimationFrame` de la boucle d'animation de la progression ;
 - retrait de tous les listeners (`<dialog>`, bouton, `matchMedia`) ;
-- fermeture de l'`AudioContext` s'il a été créé (`sound`) ;
+- arrêt de tous les nœuds audio et fermeture de l'`AudioContext` s'il a été créé (`sound`),
+  aussi au remplacement d'un chargement ;
 - fermeture du `<dialog>` s'il est encore ouvert.
 
 Aucun timer, `requestAnimationFrame` ni listener ne doit subsister après la fermeture.

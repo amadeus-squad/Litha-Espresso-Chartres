@@ -35,7 +35,7 @@ seule. L'import est sans erreur en SSR : la balise n'est enregistrée que dans u
 | `dismissible` | booléen | absent | Échap autorisé **pendant** le chargement : émet `litha-cancel` puis ferme la fenêtre. |
 | `lang` | `"fr"` \| `"en"` | `"fr"` | Langue des textes, appliquée au contenu du Shadow DOM. |
 | `drink` | `"espresso"` \| `"long"` \| `"cappuccino"` | `"espresso"` | Boisson (F16) : seules les couleurs et les couches du verre changent, pas le timing. |
-| `sound` | booléen | absent | Sons courts synthétisés par la Web Audio API (F18). Désactivés par défaut. |
+| `sound` | booléen | absent | Sons courts et doux synthétisés par la Web Audio API (F18), sans fichier audio. Désactivés par défaut ; pris en compte au prochain affichage. Voir [Son](#son-f18). |
 
 ### Propriétés JS
 
@@ -222,6 +222,35 @@ Repris du cahier des charges §5.4 :
 - Échap bloqué pendant le chargement, sauf avec `dismissible` ; autorisé à l'état final.
   Sans `auto-close`, le bouton « Fermer » (au moins 44 × 44 px) reçoit le focus à l'état final.
 - `prefers-reduced-motion` et thème sombre : voir `docs/design.md`.
+- Le son (`sound`) est désactivé par défaut et n'est jamais nécessaire pour comprendre l'état :
+  chaque son double une information visible et annoncée.
+
+## Son (F18)
+
+Activé par l'attribut `sound` (ou l'option `sound: true`). Tous les sons sont synthétisés par
+la Web Audio API (aucun fichier), courts et doux (volume général 0,12), calés sur l'animation :
+
+| Moment | Son | Synthèse |
+|---|---|---|
+| Le voyant s'allume (affichage) | Petit déclic | Bruit blanc filtré (passe-haut), 30 ms |
+| Les grains commencent à descendre (+300 ms) | Broyage grave, 0,6 s, qui s'éteint | Dent de scie à 62 Hz, passe-bas, léger trémolo |
+| Le filet coule (+300 ms jusqu'à la fin) | Écoulement continu, discret | Bruit passe-bande vers 1,5 kHz, volume modulé lentement au hasard ; monte avec le filet, s'éteint quand il se détache |
+| Café prêt, avec la vapeur | « Ding » à deux notes | Deux sinus (880 Hz puis 1 318 Hz), attaque courte, décroissance naturelle |
+| Erreur | « Bloop » grave, jamais agressif | Sinus dont la hauteur descend de 300 à 95 Hz |
+| Fermeture | Fondu | Volume général ramené à 0 pendant le fondu de la fenêtre |
+
+- **Création** : l'`AudioContext` est créé à l'affichage (passage à `brewing`), seulement si
+  `sound` est présent ; jamais à l'import (SSR), ni si le chargement se termine avant
+  `show-delay`.
+- **Contexte suspendu** : les navigateurs suspendent l'audio tant que l'utilisateur n'a pas
+  interagi avec la page. Le loader appelle `resume()` ; tant que le contexte reste suspendu,
+  il est silencieux, sans erreur, et l'affichage n'attend jamais le son. Un son ponctuel qui
+  n'a pas pu jouer à temps est abandonné (jamais rejoué en rafale) ; le filet démarre si le
+  contexte reprend pendant la coulée.
+- **Mouvements réduits** : les sons restent (ce n'est pas du mouvement), sauf le broyage.
+- **Nettoyage** : à la fermeture, au remplacement d'un chargement et au retrait du DOM, tous
+  les nœuds sont arrêtés et le contexte est fermé ; plus rien ne joue.
+- Sans Web Audio (navigateur ancien) : aucun son, aucune erreur.
 
 ## Personnalisation
 

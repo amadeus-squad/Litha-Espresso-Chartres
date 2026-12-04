@@ -1,7 +1,7 @@
 // Rôle : classe LithaCoffeeLoaderElement : Shadow DOM, <dialog> ouvert avec showModal(),
 // attributs, méthodes, événements DOM ; seule couche qui crée timers et rAF, tous nettoyés.
 // Imports autorisés : core/, a11y/, types/ (et les autres fichiers de view/).
-// Exigences : F1, F3–F8, F10–F15.
+// Exigences : F1, F3–F8, F10–F15, F18.
 import { setProgressAria } from "../a11y/aria";
 import { announce, crossedMilestone } from "../a11y/live-region";
 import { watchReducedMotion } from "../a11y/motion";
@@ -27,6 +27,7 @@ import {
 } from "../core/scheduler";
 import type { LithaDrink, LithaLang, LithaMode, LithaTheme } from "../types";
 import { cupLabel, drinkLayersSvg, levelOffsets, measureLabel } from "./machine";
+import { createSound, type LoaderSound } from "./sound";
 import { STYLES } from "./styles";
 import { createTemplate } from "./template";
 
@@ -124,6 +125,8 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   #useDefaultMessages = true;
   #themeValue: LithaTheme = {};
   #reduced = false;
+  /** Sons du chargement affiché (F18) : créés à l'affichage si `sound`, fermés au nettoyage. */
+  #sound: LoaderSound | null = null;
 
   #deadlineTimer: Timer;
   #lcdTimer: Timer;
@@ -183,7 +186,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   declare autoClose: boolean;
   /** Attribut `dismissible`. */
   declare dismissible: boolean;
-  /** Attribut `sound` ; lu et reflété, sans effet avant F18. */
+  /** Attribut `sound` (F18) : sons Web Audio, pris en compte au prochain affichage. */
   declare sound: boolean;
   /** Reflète la visibilité ; l'ajouter appelle show(), le retirer appelle close(). */
   declare open: boolean;
@@ -396,6 +399,8 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.#setLevelTransforms(0);
     this.#milestone = 0;
     this.#liveEl.textContent = "";
+    // Remplacement : les sons du chargement précédent s'arrêtent.
+    this.#closeSound();
     this.#setAria(0);
   }
 
@@ -415,6 +420,10 @@ export class LithaCoffeeLoaderElement extends BaseElement {
         this.#reflectOpen(true);
         this.#startLcd();
         if (!this.#progressState.determinate) this.#startRaf();
+        if (this.sound) {
+          this.#sound ??= createSound();
+          this.#sound?.start(this.#reduced);
+        }
         return;
       case "ready":
         // Le café monte en douceur jusqu'à 100 % (le filet se détache), puis l'état prêt.
@@ -423,6 +432,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
         d.dataset.state = "finishing";
         this.#progressState = finishProgress(this.#progressState);
         this.#applyLevel(100, true);
+        this.#sound?.ready((this.#reduced ? FILL_MS_REDUCED : FILL_MS) / 1000);
         this.#readyTimer = setTimeout(() => {
           this.#readyTimer = undefined;
           d.dataset.state = "ready";
@@ -440,12 +450,14 @@ export class LithaCoffeeLoaderElement extends BaseElement {
         this.#errorEl.textContent = this.#errorText ?? c.error;
         this.#pctEl.textContent = c.lcdError;
         announce(this.#liveEl, this.#errorEl.textContent);
+        this.#sound?.error();
         this.#showCloseButton();
         return;
       case "closing":
         this.#stopRaf();
         this.#stopLcd();
         d.dataset.state = "closing";
+        this.#sound?.fade();
         return;
       default:
         this.#stopAll();
@@ -604,6 +616,12 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.#readyTimer = undefined;
     this.#stopLcd();
     this.#stopRaf();
+    this.#closeSound();
+  }
+
+  #closeSound(): void {
+    this.#sound?.close();
+    this.#sound = null;
   }
 
   #applyTexts(): void {

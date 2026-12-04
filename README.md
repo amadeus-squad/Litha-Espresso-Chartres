@@ -117,7 +117,7 @@ Référence complète et cas limites : [`docs/api.md`](docs/api.md).
 | `dismissible` | booléen | absent | Échap autorisé pendant le chargement (`litha-cancel`). |
 | `lang` | `fr` \| `en` | `fr` | Langue des textes. |
 | `drink` | `espresso` \| `long` \| `cappuccino` | `espresso` | Boisson dans le verre. |
-| `sound` | booléen | absent | Sons Web Audio (réservé, sans effet pour l'instant). |
+| `sound` | booléen | absent | Sons courts et doux synthétisés par la Web Audio API (voir [Son](#son)). |
 
 ### Propriétés
 
@@ -289,6 +289,25 @@ import { CSR_MESSAGES } from "@brahimelghalawi/litha-coffee-loader";
 LithaLoader.wrap(fetchData(), { messages: [CSR_MESSAGES.fr[0]] });
 // « Litha Espresso torréfie son café aux granulés de bois. »
 ```
+
+### Son
+
+Désactivé par défaut. Avec l'attribut `sound` (ou l'option `sound: true`), le loader joue des
+sons courts et doux, synthétisés par la Web Audio API (aucun fichier audio) et calés sur
+l'animation : un petit déclic à l'allumage du voyant, un broyage grave quand les grains
+descendent, un filet continu pendant la coulée, un « ding » à deux notes avec la vapeur, ou un
+« bloop » grave en cas d'erreur.
+
+```js
+LithaLoader.wrap(fetchData(), { sound: true });
+```
+
+- L'`AudioContext` n'est créé qu'à l'affichage (jamais à l'import, donc compatible SSR) et il
+  est fermé à la fermeture ; plus rien ne joue ensuite.
+- Les navigateurs bloquent le son tant que l'utilisateur n'a pas interagi avec la page : le
+  loader reste alors silencieux, sans erreur, et l'affichage n'est jamais retardé. Un clic sur
+  un lien ou un bouton avant le chargement suffit.
+- Avec `prefers-reduced-motion: reduce`, les sons restent, sauf le broyage.
 
 ## Accessibilité
 
