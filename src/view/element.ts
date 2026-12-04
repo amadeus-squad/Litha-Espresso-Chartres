@@ -676,7 +676,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
 
   #startRotation(): void {
     this.#stopRotation();
-    if (!this.rotateMessages) return;
+    if (!this.rotateMessages || this.#reduced) return; // mouvements réduits : pas de rotation
     this.#rotateTimer = setTimeout(() => {
       const list = this.#rotating();
       this.#loadingEl.textContent = list[this.#rotateIndex++ % list.length] ?? "";

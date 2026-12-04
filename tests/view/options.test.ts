@@ -146,6 +146,22 @@ describe("textes", () => {
     expect(shadow(".lt").textContent).toBe("Deux"); // rotation arrêtée à l'état final
   });
 
+  it("mouvements réduits : pas de rotation des messages", async () => {
+    const realMatchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
+      const mql = realMatchMedia(query);
+      return query.includes("reduced-motion") ? Object.defineProperty(mql, "matches", { value: true }) : mql;
+    });
+    el.remove();
+    el = document.createElement("litha-coffee-loader");
+    document.body.append(el);
+    el.texts = { rotating: ["Un", "Deux"] };
+    await open({ "rotate-messages": "" });
+    await tick(4500);
+    expect(shadow(".lt").textContent).toBe("Chargement");
+    vi.restoreAllMocks();
+  });
+
   it("pourcentage en texte en mode déterminé (« 42 % »)", async () => {
     await open({ mode: "determinate" });
     el.setProgress(42);
