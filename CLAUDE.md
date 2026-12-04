@@ -93,6 +93,16 @@ Deux API sont proposées, l'une au-dessus de l'autre :
 | `lang`           | `"fr"` \| `"en"`                                | `"fr"`   |
 | `drink`          | `"espresso"` \| `"long"` \| `"cappuccino"` (F16) | `"espresso"` |
 | `sound`          | booléen (F18, son Web Audio)                    | absent   |
+| `volume`         | 0–1                                             | `0.5`    |
+| `exit`           | `"ready"` \| `"instant"` (disparition dès `finish()`) | `"ready"` |
+| `size`           | `"sm"` \| `"md"` \| `"lg"` (`--litha-size`)     | `"md"`   |
+| `backdrop`       | `"none"` \| `"dim"` \| `"blur"`                 | `"none"` |
+| `rotate-messages`| booléen (messages toutes les 2 s)               | absent   |
+
+Alias : balise `<litha-loader>`, `hide()` = `close()`, `LithaLoader.track()` = `wrap()`.
+Adaptateurs `src/adapters/` (`/react`, `/vue`, `/angular`) : seuls fichiers de `src/` autorisés
+à importer un paquet externe (leur framework, `peerDependency` facultative, et le paquet
+lui-même par son nom).
 
 - **Méthodes** (élément et `LithaLoader`) : `show()`, `setProgress(n)`, `finish()`,
   `fail(message?)`, `close()`. `LithaLoader` ajoute `destroy()` (retire l'élément et ses
@@ -210,7 +220,7 @@ géométrie, couleurs et minutage). Détail dans `docs/design.md`.
    transparent se remplit (café et crème à surface ondulée, bulles, éclaboussures) ; le tas de
    grains s'enfonce dans la machine et l'eau du réservoir baisse (jusqu'à 30 %) ; très légère
    vibration de la machine.
-3. **Attente prolongée** : le message défile une fois sur l'écran LCD ; « Loading » et ses
+3. **Attente prolongée** : le message défile une fois sur l'écran LCD ; « Chargement » et ses
    trois points en vague sous la machine ; détails vivants (grains, bulles, vagues).
 4. **Café prêt** : le filet se détache, le verre est plein et rebondit, un reflet le traverse,
    la vapeur monte ; « Bon café ☕ » grandit avec la vapeur puis « Prêt à être dégusté »
@@ -249,21 +259,23 @@ géométrie, couleurs et minutage). Détail dans `docs/design.md`.
 
 - Cibles : mobile **portrait** (dès 320 px), mobile **paysage** (ex. 640 × 360), **desktop**.
 - SVG avec `viewBox`, **sans taille fixe en pixels** : taille relative au conteneur.
-- `<dialog>` : largeur `min(92vw, 420px)`, hauteur maximale `100dvh` moins une marge, aucun
+- `<dialog>` transparent (sans carte), largeur `fit-content` (au plus `100vw` − 16 px), machine
+  `clamp(120px, 18vmin, 200px)` (`size`), hauteur maximale `100dvh` moins une marge, aucun
   défilement horizontal. En paysage de faible hauteur, machine et texte côte à côte.
 - Bouton « Fermer » d'au moins 44 × 44 px.
 - Mise en page par media queries uniquement, jamais d'animation de dimensions (§3).
 
 ## 8. Identité visuelle et RSE — Litha Espresso Chartres
 
-- **Aux couleurs de Litha Espresso** (obligatoire) : machine **verte `#005C35`** avec
+- **Aux couleurs de Litha Espresso** (obligatoire) : machine **verte `#275A39`** avec
   **texte blanc**, contours brun foncé `#3A2A22`, liseré doré `#E1BD8F`. Ce vert est relevé sur le logo et reste **approximatif** : ne jamais le
   présenter comme une valeur officielle.
 - **Ne pas reproduire le logo** : seul le nom « Litha Espresso » est écrit en texte simple
   sur la machine et sur le verre (étiquette enroulée autour du verre). La machine est **originale** : elle s'inspire des machines
   professionnelles sans copier un modèle existant.
 - Le reste de la palette (bruns, crème) est défini **uniquement** par des variables
-  `--litha-*`, en **valeurs par défaut à ajuster** (voir `docs/design.md`).
+  `--litha-*`, en **valeurs par défaut à ajuster** (voir `docs/design.md`). Le verre porte
+  « Litha » seulement (la machine porte le nom complet).
 - Les messages **RSE** (fr et en, exportés par `CSR_MESSAGES`) sont fondés **UNIQUEMENT** sur
   ces faits :
   1. torréfaction aux granulés de bois ;

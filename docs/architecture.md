@@ -37,13 +37,14 @@
 | `core/constants.ts` | Nom de balise, noms d'événements, valeurs par défaut (`show-delay` 300 ms, `min-duration` 1000 ms, `ready-duration` 1600 ms), τ = 3000 ms, plafond 90 %, fondu `FADE_MS` = 250 ms (0 avec `prefers-reduced-motion`). | F4, F10, F12, F13 |
 | `core/progress.ts` | Bornage 0–100, valeurs non numériques ignorées, non-recul dans un même chargement, courbe `90 × (1 − e^(−t/τ))`, passage auto → déterminé sans recul. | F3–F6 |
 | `core/scheduler.ts` | Machine d'états `idle → pending → brewing → ready \| error → closing → closed`, anti-flash, calcul de l'heure de fermeture automatique, étapes de la scène. | F7, F8, F10, F11, F14 |
-| `core/messages.ts` | Textes par défaut fr/en : message de l'écran LCD et sa version courte, « Loading », « Bon café ☕ » et sous-titre, erreur, « Fermer », READY/ERROR, textes ARIA ; faits RSE exportés (`CSR_MESSAGES`) ; `lcdMessage()` (le premier message personnalisé remplace le défaut) et `lcdShort()`. | F7, F11, F12, F15 |
+| `core/messages.ts` | Textes par défaut fr/en : message de l'écran LCD et sa version courte, « Chargement » / « Loading », messages tournants (`ROTATING_MESSAGES`), `percentText()`, « Bon café ☕ » et sous-titre, erreur, « Fermer », READY/ERROR, textes ARIA ; faits RSE exportés (`CSR_MESSAGES`) ; `lcdMessage()` (le premier message personnalisé remplace le défaut) et `lcdShort()`. | F7, F11, F12, F15 |
 | `core/drinks.ts` | Profils des boissons `espresso`, `long`, `cappuccino` : couches et couleurs du verre (pas le timing). Types définis localement. | F16 |
 | `view/element.ts` | Classe `LithaCoffeeLoaderElement` : attributs, propriétés, méthodes, événements, `<dialog>` + `showModal()`, timers, cycle de vie, nettoyage. | F1, F3–F8, F10, F11, F13–F15 |
 | `view/template.ts` | Contenu du Shadow DOM : `<dialog>`, titre, scène, message, région live (`.live`, `aria-live="polite"`), bouton « Fermer » ; expose les six `::part()`. | F1, F2, F7, F8, F11 |
 | `view/machine.ts` | SVG de la machine et du verre : `viewBox`, `clipPath` statique, café en `translateY`, couches de boisson, vapeur, grains, gouttes. | F2, F16, F19 |
 | `view/styles.ts` | CSS : tokens `--litha-*` (clair/sombre), animations `transform`/`opacity`, fondu, `prefers-reduced-motion`, media queries responsive. | F2, F8, F19 |
-| `view/sound.ts` | Sons courts synthétisés par la Web Audio API (déclic, broyage, filet, « ding », « bloop ») : `createSound()` crée l'`AudioContext` à l'affichage seulement si `sound` est présent, jamais à l'import ; la vue appelle `start`, `ready`, `error`, `fade` et `close`. Contexte suspendu : silence, sans erreur. | F18 |
+| `view/sound.ts` | Sons synthétisés par la Web Audio API (déclic, broyage, café qui coule en bruit rose passe-bande modulé, bulles, « ding », « bloop ») : `createSound(volume)` crée l'`AudioContext` à l'affichage seulement si `sound` est présent, jamais à l'import ; la vue appelle `start`, `ready`, `error`, `fade`, `pause` et `close(fadeMs)`. **Chargé à la demande** (`import()` dynamique) : bloc séparé dans le build ESM. Contexte suspendu : silence, sans erreur. | F18 |
+| `adapters/react.ts`, `adapters/vue.ts`, `adapters/angular.ts` | Adaptateurs fins, points d'entrée séparés (`/react`, `/vue`, `/angular`), construits par `vite.adapters.config.ts` : un `LithaLoader` lié au cycle de vie du composant. Seuls fichiers de `src/` qui importent un paquet externe : leur framework (`peerDependency` facultative) et le paquet lui-même **par son nom** (jamais une copie du cœur). | §11 |
 | `a11y/aria.ts` | `role="progressbar"`, `aria-valuemin`/`aria-valuemax`, `aria-valuenow` et `aria-valuetext` en mode déterminé uniquement, `aria-labelledby`. | F1, F3, F15 |
 | `a11y/live-region.ts` | Annonces `aria-live="polite"` : `crossedMilestone()` (plus haut palier franchi, les paliers 25/50/75 % étant passés par la vue depuis `core/constants.ts`) et `announce()` ; la vue annonce les paliers (mode déterminé), l'état prêt et l'état erreur. | F3, F7, F11 |
 | `a11y/motion.ts` | Lecture et suivi de `prefers-reduced-motion: reduce`. | F2 |
@@ -64,9 +65,10 @@ Vérifiées par `tests/architecture.test.ts`, qui analyse les `import`, `export 
 | `src/view/` | `view/`, `core/`, `a11y/`, `types/` | `loader/`, `index.ts` |
 | `src/loader/` | `loader/`, `view/`, `core/`, `types/` | `a11y/` (directement), `index.ts` |
 | `src/index.ts` | tout fichier de `src/` | tout fichier hors de `src/` |
-| tout `src/` | — | **tout paquet externe** (zéro dépendance d'exécution) |
+| `src/adapters/` | son framework (`react`, `vue` ou `@angular/core`) et `@brahimelghalawi/litha-coffee-loader` | tout autre import |
+| tout le reste de `src/` | — | **tout paquet externe** (zéro dépendance d'exécution) |
 | `demo/*.ts` | **`src/index.ts` uniquement** | tout autre fichier de `src/` |
-| `package.json` | — | toute entrée dans `dependencies` (seules les `devDependencies` sont permises) |
+| `package.json` | — | toute entrée dans `dependencies` ; une `peerDependency` doit être facultative (`peerDependenciesMeta`) |
 
 ## Règles de `core/`
 
@@ -265,20 +267,33 @@ Implémentée dans `loader/shared-window.ts`. Il n'y a **jamais deux fenêtres v
 |---|---|---|
 | ESM | `dist/litha-coffee-loader.js` | `import` depuis npm ou un CDN ESM |
 | IIFE | `dist/litha-coffee-loader.iife.js` | `<script>` via CDN ; global `LithaCoffeeLoader` |
+| Son (ESM) | `dist/litha-sound.js` | bloc chargé par `import()` au premier affichage avec `sound` (inclus dans l'IIFE) |
+| Adaptateurs | `dist/react.js`, `dist/vue.js`, `dist/angular.js` | exports `./react`, `./vue`, `./angular` |
 | Déclarations | `dist/index.d.ts` et `dist/**/*.d.ts` | types TypeScript |
 
 - `vite build` (mode bibliothèque, minifié, cible ES2022, aucun polyfill ; les membres privés
-  sont des champs `#x`, renommés par le minifieur), puis
-  `tsc -p tsconfig.build.json` (`emitDeclarationOnly`, sans types Node dans `src/`).
-- `npm run size` : budget gzip par bundle, **10 Ko visé, 15 Ko maximum**.
+  sont des champs `#x`, renommés par le minifieur ; un petit greffon retire les retours à la
+  ligne restés dans les gabarits), puis `vite build -c vite.adapters.config.ts` (adaptateurs,
+  framework et paquet externes), puis `tsc -p tsconfig.build.json` (`emitDeclarationOnly`).
+- `npm run size` : budget gzip par bundle, **10 Ko visé, 15 Ko maximum** (Kio).
+  `npm run size-limit` : mêmes fichiers avec size-limit (`.size-limit.json`), dont l'objectif
+  de 10 Ko pour le cœur ESM sans son, **non atteint** (13,5 Kio, soit 13,9 kB).
+- `npm run build:demo` : site de démonstration statique dans `demo-dist/` (chemins relatifs,
+  pour GitHub Pages ; `.github/workflows/pages.yml`).
 
 ## Tests
 
 | Projet Vitest | Environnement | Fichiers |
 |---|---|---|
-| `dom` | happy-dom | `tests/view/`, `tests/loader/`, `tests/a11y/` |
+| `dom` | happy-dom | `tests/view/`, `tests/loader/`, `tests/a11y/`, `tests/adapters/` |
 | `node` | node (sans DOM) | `tests/core/`, `tests/ssr.test.ts`, `tests/architecture.test.ts` |
 
 jsdom est exclu (pas de `HTMLDialogElement.showModal()`). Le comportement natif du
 `<dialog>` (page inerte, focus, Échap) se vérifie à la main sur la démo, dans Chrome,
 Firefox et Safari.
+
+Playwright (`npm run test:e2e`, `e2e/`), sur la démo construite et servie par `vite preview`
+(Chromium) : écart entre l'arrivée de la page et le retrait du loader (≤ 16 ms, même image),
+absence d'affichage sous `show-delay`, disparition immédiate à 100 %, mouvements réduits
+(ni filet ni vapeur, aucune animation, pourcentage en texte), axe-core (WCAG 2.1 A/AA) avec
+la fenêtre ouverte, page inerte et focus restauré.

@@ -79,7 +79,7 @@ Le composant est **réutilisable, personnalisable et publié sur npm** (et dispo
 | Élément attendu | Réponse |
 |---|---|
 | Loader animé : une machine à café remplit un verre dans une fenêtre modale | F1, F2, F7, F8 |
-| Aux couleurs de Litha Espresso | §10 (machine verte `#005C35`, texte blanc) |
+| Aux couleurs de Litha Espresso | §10 (machine verte `#275A39`, texte blanc) |
 | Interface responsive (mobile portrait et paysage, desktop) | **F19**, §9.6 |
 | Composant réutilisable et personnalisable, publié sur npm | F3–F6, F9, §6, §11 |
 | Compatible avec les frameworks (React, Vue, Angular) | §9.4, exemples dans le README et la démo (§11) |
@@ -135,7 +135,7 @@ Le composant est **réutilisable, personnalisable et publié sur npm** (et dispo
 | Code | Exigence |
 |---|---|
 | F1 | **Modale** : `<dialog>` natif ouvert avec `showModal()`, bloquant l'interaction avec la page |
-| F2 | **Machine et verre** : machine à café à colonne latérale, aux couleurs de Litha Espresso (vert `#005C35`, contours brun foncé, liseré doré), avec trémie à grains, réservoir d'eau, écran LCD, boutons et voyant ; elle remplit progressivement un **verre transparent** à anse, portant « Litha Espresso » enroulé autour du verre ; effets visuels : filet de café, crème à surface ondulée, bulles, grains qui s'enfoncent, eau qui baisse, vapeur à l'état prêt. Référence visuelle : `references/` (voir `docs/design.md`) |
+| F2 | **Machine et verre** : machine à café à colonne latérale, aux couleurs de Litha Espresso (vert `#275A39`, contours brun foncé, liseré doré), avec trémie à grains, réservoir d'eau, écran LCD, boutons et voyant ; elle remplit progressivement un **verre transparent** à anse, portant « Litha » enroulé autour du verre ; effets visuels : filet de café, crème à surface ondulée, bulles, grains qui s'enfoncent, eau qui baisse, vapeur à l'état prêt. Référence visuelle : `references/` (voir `docs/design.md`) |
 | F3 | **Mode déterminé** : `setProgress(n)` (0–100) pilote le niveau ; atteindre 100 appelle `finish()` |
 | F4 | **Mode indéterminé** : remplissage asymptotique `90 × (1 − e^(−t/τ))`, τ = 3000 ms, plafonné à **90 %**, complété à `finish()` |
 | F5 | **Mode auto** (défaut) : indéterminé jusqu'au premier `setProgress()`, puis déterminé, sans recul au passage |
@@ -209,10 +209,18 @@ garde le numéro 19 pour ne pas décaler la numérotation existante.
 | `lang` | `"fr"` \| `"en"` | `"fr"` |
 | `drink` | `"espresso"` \| `"long"` \| `"cappuccino"` (F16) | `"espresso"` |
 | `sound` | booléen (F18) | absent |
+| `volume` | 0–1 (volume du son) | `0.5` |
+| `exit` | `"ready"` \| `"instant"` (`instant` : la fenêtre disparaît dès `finish()`, sans durée minimale ni animation) | `"ready"` |
+| `size` | `"sm"` \| `"md"` \| `"lg"` (taille de la machine, variable `--litha-size`) | `"md"` |
+| `backdrop` | `"none"` \| `"dim"` \| `"blur"` (fond derrière la fenêtre transparente) | `"none"` |
+| `rotate-messages` | booléen (messages humoristiques toutes les 2 s sous la machine) | absent |
+
+La balise a un alias, `<litha-loader>` (même élément).
 
 ### 6.2 Méthodes
-Élément et `LithaLoader` : `show()`, `setProgress(n)`, `finish()`, `fail(message?)`, `close()`.
-Statique : `LithaLoader.wrap(promise, options?)`.
+Élément et `LithaLoader` : `show()`, `setProgress(n)`, `finish()`, `fail(message?)`, `close()`,
+et `hide()` (alias de `close()`). `LithaLoader` ajoute `destroy()` et `track(operation)`.
+Statique : `LithaLoader.wrap(promise, options?)` et son alias `LithaLoader.track()`.
 
 ### 6.3 Événements DOM
 `CustomEvent` avec `bubbles: true` et `composed: true`.
@@ -235,8 +243,13 @@ Statique : `LithaLoader.wrap(promise, options?)`.
 
 ### 6.4 Options de `LithaLoader`
 Tous les attributs en camelCase (`showDelay`, `minDuration`, `readyDuration`, `autoClose`,
-`dismissible`, `lang`, `mode`, `drink`, `sound`) + `theme` (objet converti en variables `--litha-*`),
-`messages`, `defaultMessages`, `waitForClose` (pour `wrap`) et les callbacks.
+`dismissible`, `lang`, `mode`, `drink`, `sound`, `volume`, `exit`, `size`, `backdrop`,
+`rotateMessages`) + `theme` (objet converti en variables `--litha-*`), `texts` (textes
+affichés), `messages`, `defaultMessages`, `waitForClose` (pour `wrap`) et les callbacks.
+
+Adaptateurs fins, points d'entrée séparés à `peerDependency` facultative : `/react`
+(`useLithaLoader`, `<LithaCoffeeLoader>`), `/vue` (`useLithaLoader`), `/angular`
+(`injectLithaLoader`).
 
 ### 6.5 Exemples
 
@@ -255,7 +268,7 @@ const loader = new LithaLoader({
   autoClose: true,
   lang: "fr",
   messages: ["Préparation de vos données…"],
-  theme: { primary: "#005C35" },
+  theme: { primary: "#275A39" },
   onReady: () => console.log("Bon café !")
 });
 loader.show();
@@ -302,8 +315,8 @@ Référence visuelle : `references/litha-loader-reference.gif` et ses images cl�
 formes, couleurs et durées dans `docs/design.md`.
 
 1. **Démarrage** : la machine s'allume (le voyant clignote puis pulse, le bouton du milieu
-   s'enfonce) ; l'écran LCD affiche le pourcentage ; sous la machine, « Loading » et trois
-   points en vague.
+   s'enfonce) ; l'écran LCD affiche le pourcentage ; sous la machine, « Chargement » (« Loading » en
+   anglais) et trois points en vague.
 2. **Coulée** : un filet unique pousse depuis le bec, à largeur constante ; le verre
    transparent se remplit selon la progression (café et crème ondulés, bulles, éclaboussures) ;
    le tas de grains s'enfonce dans la machine ; l'eau du réservoir baisse jusqu'à 30 % ; légère
@@ -376,8 +389,10 @@ formes, couleurs et durées dans `docs/design.md`.
   ex. 640 × 360) et **desktop**.
 - SVG avec `viewBox`, sans largeur ni hauteur fixes en pixels : sa taille est relative au
   conteneur (`width: 100%`, hauteur limitée en `vh`/`dvh`).
-- `<dialog>` adaptée aux petits écrans : largeur `min(92vw, 420px)`, hauteur maximale
-  `100dvh` moins une marge, aucun défilement horizontal.
+- `<dialog>` transparente, sans carte, ajustée à son contenu (`fit-content`, au plus `100vw`
+  moins 16 px), hauteur maximale `100dvh` moins une marge, aucun défilement horizontal.
+- Machine de taille modérée : `clamp(120px, 18vmin, 200px)` par défaut, réglable par `size`
+  (`sm`, `md`, `lg`) ou `--litha-size`.
 - En paysage de faible hauteur, la machine et le texte se placent côte à côte.
 - Bouton « Fermer » d'au moins 44 × 44 px (cible tactile).
 - Ces changements de mise en page passent par des media queries, jamais par une animation
@@ -387,11 +402,14 @@ formes, couleurs et durées dans `docs/design.md`.
 
 ## 10. Identité visuelle
 
-- **Aux couleurs de Litha Espresso** (obligatoire) : la machine est **verte `#005C35`** avec
-  un **texte blanc**, des contours brun foncé `#3A2A22` et un liseré doré `#E1BD8F`. Ce vert a été relevé sur le logo de l'entreprise et reste
-  **approximatif** : ce n'est pas une valeur officielle.
-- Le **logo** de l'entreprise n'est **pas reproduit** : seul le nom « Litha Espresso » est
-  écrit, en texte simple, sur la machine et sur le verre.
+- **Aux couleurs de Litha Espresso** (obligatoire) : la machine est **verte `#275A39`** avec
+  un **texte et des traits blancs `#FFFFFF`**, des contours brun foncé `#3A2A22` et un liseré
+  doré `#E1BD8F`. Ce vert a été relevé sur une image du logo et reste **approximatif** : ce
+  n'est pas une valeur officielle. Aucune teinte menthe ou turquoise ; seulement de petites
+  touches claires dérivées du vert (liserés, écran LCD, voyant).
+- Le **logo** de l'entreprise n'est **pas reproduit** (ni lettrage manuscrit, ni cadre
+  imitant le logo) : seul le nom « Litha Espresso » est écrit, en texte simple, sur la
+  machine ; le verre porte « Litha ».
 - Le reste de la palette (bruns, crème) sert le café et le fond. Toutes les couleurs passent
   uniquement par les variables `--litha-*` et restent des **valeurs par défaut à ajuster**.
 - Machine **originale**, inspirée des machines professionnelles, sans copier un modèle existant.
@@ -454,7 +472,11 @@ entre chaque étape.
   et messages liés au sujet (§12).
 
 Décisions tranchées : boissons (F16 : espresso, café long, cappuccino), son (F18 : Web Audio,
-désactivé par défaut), couleurs (§10), responsive (F19), éléments attendus (§2.1).
+désactivé par défaut, synthétisé, sans fichier), couleurs (§10 : vert `#275A39`, nom en texte
+simple, aucune imitation du logo), responsive (F19), éléments attendus (§2.1), sortie
+instantanée (`exit="instant"`, option ; la démo l'utilise, le défaut reste l'état prêt
+animé), alias (`hide()`, `track()`, `<litha-loader>`) et adaptateurs frameworks à
+`peerDependencies` facultatives.
 
 ---
 
@@ -503,7 +525,7 @@ désactivé par défaut), couleurs (§10), responsive (F19), éléments attendus
 - [ ] **Responsive** : à 320 px de large (portrait), en paysage mobile (640 × 360) et sur
       desktop, la machine, le verre, le texte et le bouton sont entièrement visibles, sans
       défilement horizontal ni débordement de la fenêtre.
-- [ ] La machine est verte (`#005C35`) avec le nom « Litha Espresso » en blanc, sans logo.
+- [ ] La machine est verte (`#275A39`) avec le nom « Litha Espresso » en blanc, sans logo.
 - [ ] Le loader fonctionne tel quel dans n'importe quelle page (aucun style global, aucun
       écouteur global restant), y compris chargé par une seule balise `<script>`
       (`examples/plain-html/`).
@@ -524,7 +546,7 @@ désactivé par défaut), couleurs (§10), responsive (F19), éléments attendus
       au tout premier affichage d'une page avec un CPU ralenti 4 ×, une tâche de 41 à 57 ms.*
 - [x] **Légèreté** : bundle ≤ 15 Ko gzip, zéro dépendance d'exécution, et plus rien ne
       s'exécute après la fermeture (timers, `requestAnimationFrame`, animations, listeners).
-      *Mesuré : IIFE 12,94 Ko et ESM 12,91 Ko gzip ; `dependencies` vide ; après 2 × 100
+      *Mesuré : IIFE 14,95 Ko (son inclus) et ESM 13,53 Ko gzip (son à part, 1,36 Ko) ; `dependencies` vide ; après 2 × 100
       chargements, 0 élément, timer, `requestAnimationFrame`, animation ou listener restant,
       tas stable (test de non-régression dans `tests/loader/wrap.test.ts`).*
 - [ ] **Facilité d'intégration** : un développeur affiche le loader autour de n'importe quelle

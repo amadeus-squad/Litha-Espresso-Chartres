@@ -3,13 +3,13 @@
 **Un indicateur de chargement en forme de machine à café Litha Espresso, qui remplit un verre de
 café dans une fenêtre modale pendant vos requêtes.**
 
-[![npm](https://img.shields.io/npm/v/@brahimelghalawi/litha-coffee-loader?color=005C35)](https://www.npmjs.com/package/@brahimelghalawi/litha-coffee-loader)
-[![taille gzip](https://img.shields.io/bundlephobia/minzip/@brahimelghalawi/litha-coffee-loader?label=gzip&color=005C35)](https://bundlephobia.com/package/@brahimelghalawi/litha-coffee-loader)
-[![licence MIT](https://img.shields.io/badge/licence-MIT-005C35)](LICENSE)
+[![npm](https://img.shields.io/npm/v/@brahimelghalawi/litha-coffee-loader?color=275A39)](https://www.npmjs.com/package/@brahimelghalawi/litha-coffee-loader)
+[![taille gzip](https://img.shields.io/bundlephobia/minzip/@brahimelghalawi/litha-coffee-loader?label=gzip&color=275A39)](https://bundlephobia.com/package/@brahimelghalawi/litha-coffee-loader)
+[![licence MIT](https://img.shields.io/badge/licence-MIT-275A39)](LICENSE)
 
-<!-- GIF enregistré à partir du composant réel (build IIFE, Chrome, 15 images/s). -->
+<!-- GIF enregistré à partir du composant réel (build IIFE, Chromium, 15 images/s, machine de 210 px). -->
 <p align="center">
-  <img src="docs/litha-coffee-loader.gif" width="320" alt="La machine Litha Espresso remplit un verre de café ; l'écran affiche le pourcentage puis fait défiler un message, et la fenêtre affiche « Bon café ☕ »." />
+  <img src="docs/litha-coffee-loader.gif" width="300" alt="La machine Litha Espresso remplit un verre de café ; « Chargement » et le pourcentage s'affichent dessous, l'écran fait défiler un message, puis « Bon café ☕ » apparaît avec la vapeur." />
 </p>
 
 > **English summary.** `litha-coffee-loader` is a dependency-free Web Component and JavaScript
@@ -18,7 +18,8 @@ café dans une fenêtre modale pendant vos requêtes.**
 > `await LithaLoader.wrap(fetch(url))`, or drop the `<litha-coffee-loader>` tag into any page
 > (npm or CDN). It is accessible (focus, keyboard, screen-reader announcements, reduced motion,
 > WCAG AA contrast), responsive, dark-mode aware and SSR-safe. You can theme it with CSS
-> variables and `::part()`. It is about 13 KB gzipped, with texts in French and English.
+> variables and `::part()`. The core is about 14 KB gzipped (sound loaded on demand), with
+> texts in French (default) and English, and thin optional React, Vue and Angular adapters.
 
 [Démo en ligne](DEMO_URL) · [Documentation de l'API](docs/api.md) ·
 [Exemple HTML sans build](examples/plain-html/index.html)
@@ -56,6 +57,14 @@ const data = await LithaLoader.wrap(fetch("/api/data").then((r) => r.json()));
 La fenêtre s'affiche pendant la requête (rien si elle dure moins de 300 ms). Elle passe ensuite
 à « Bon café ☕ » ou à l'état erreur, puis se ferme. La promesse renvoie le résultat de la
 requête, ou elle est rejetée avec son erreur.
+
+Pour que la fenêtre disparaisse **exactement** quand la page suivante apparaît (sans durée
+minimale ni animation de fin), utilisez la sortie instantanée :
+
+```js
+const html = await LithaLoader.wrap(fetchPage(), { exit: "instant" });
+main.innerHTML = html; // la fenêtre a déjà disparu, dans la même tâche : aucun écart visible
+```
 
 ### Avec une balise `<script>` (CDN, sans build)
 
@@ -97,7 +106,12 @@ Exemple complet sans outil de build : [`examples/plain-html/index.html`](example
 5. **Fermeture** : fondu, automatique (`auto-close`) ou par le bouton « Fermer ».
 
 Anti-flash : rien ne s'affiche si l'opération se termine avant `show-delay` (300 ms). Une fois
-affichée, la fenêtre reste visible au moins `min-duration` (1 s).
+affichée, la fenêtre reste visible au moins `min-duration` (1 s), sauf avec `exit="instant"` :
+elle disparaît alors dès `finish()` (ou à 100 %), sans fondu.
+
+La fenêtre n'a pas de carte : la machine (`clamp(120px, 18vmin, 200px)` par défaut) et ses
+textes flottent au-dessus de la page, rendue inerte. `backdrop="dim"` ou `"blur"` ajoute un
+voile.
 
 ## Référence de l'API
 
@@ -118,17 +132,25 @@ Référence complète et cas limites : [`docs/api.md`](docs/api.md).
 | `lang` | `fr` \| `en` | `fr` | Langue des textes. |
 | `drink` | `espresso` \| `long` \| `cappuccino` | `espresso` | Boisson dans le verre. |
 | `sound` | booléen | absent | Sons courts et doux synthétisés par la Web Audio API (voir [Son](#son)). |
+| `volume` | 0–1 | `0.5` | Volume du son. |
+| `exit` | `ready` \| `instant` | `ready` | `instant` : la fenêtre disparaît dès `finish()`, dans la même tâche (ni durée minimale, ni animation de fin). |
+| `size` | `sm` \| `md` \| `lg` | `md` | Taille de la machine (ou `--litha-size`). |
+| `backdrop` | `none` \| `dim` \| `blur` | `none` | Fond derrière la fenêtre : transparent, voile, voile flou. |
+| `rotate-messages` | booléen | absent | Messages humoristiques sous la machine, toutes les 2 s. |
+
+`<litha-loader>` est un alias de la balise.
 
 ### Propriétés
 
-Chaque attribut a une propriété en camelCase (`showDelay`, `autoClose`…). Trois propriétés
-n'ont pas d'attribut :
+Chaque attribut a une propriété en camelCase (`showDelay`, `autoClose`, `rotateMessages`…).
+Quatre propriétés n'ont pas d'attribut :
 
 | Propriété | Type | Défaut | Rôle |
 |---|---|---|---|
 | `messages` | `string[]` | `[]` | Le premier message remplace le message par défaut de l'écran LCD. |
 | `defaultMessages` | `boolean` | `true` | `false` : pas de message par défaut (pourcentage seul). |
 | `theme` | `LithaTheme` | `{}` | Objet converti en variables `--litha-*`. |
+| `texts` | `Partial<LithaTexts>` | `{}` | Remplace les textes affichés : `title`, `loading`, `ready`, `readySubtitle`, `error`, `close`, `rotating`. |
 
 ### Méthodes (élément et `LithaLoader`)
 
@@ -138,16 +160,18 @@ n'ont pas d'attribut :
 | `setProgress(n)` | Fixe la progression (0–100) ; 100 appelle `finish()`. |
 | `finish()` | Remplit le verre et affiche l'état « Bon café ☕ ». |
 | `fail(message?)` | Affiche l'état erreur, avec le message par défaut ou `message`. |
-| `close()` | Ferme la fenêtre en fondu (`reason: "api"`). |
-| `destroy()` | `LithaLoader` seulement : retire l'élément et ses listeners, sans événement. |
-| `LithaLoader.wrap(operation, options?)` | Méthode statique : affiche le loader autour d'une opération (voir plus bas). |
+| `close()` / `hide()` | Ferme la fenêtre en fondu (`reason: "api"`). `hide()` est un alias. |
+| `destroy()` | `LithaLoader` seulement : retire l'élément et ses listeners, ferme le son, sans événement. |
+| `track(operation)` | `LithaLoader` seulement : `show()`, puis `finish()` ou `fail()` selon l'issue ; renvoie l'opération. |
+| `LithaLoader.wrap(operation, options?)` | Méthode statique : affiche le loader autour d'une opération (voir plus bas). Alias : `LithaLoader.track()`. |
 
 ### Options de `new LithaLoader(options)` et de `wrap()`
 
 | Option | Type | Défaut |
 |---|---|---|
-| `mode`, `showDelay`, `minDuration`, `readyDuration`, `autoClose`, `dismissible`, `lang`, `drink`, `sound` | comme les attributs | comme les attributs |
+| `mode`, `showDelay`, `minDuration`, `readyDuration`, `autoClose`, `dismissible`, `lang`, `drink`, `sound`, `volume`, `exit`, `size`, `backdrop`, `rotateMessages` | comme les attributs | comme les attributs |
 | `theme` | `LithaTheme` | `{}` |
+| `texts` | `Partial<LithaTexts>` | `{}` |
 | `messages` | `string[]` | `[]` |
 | `defaultMessages` | `boolean` | `true` |
 | `waitForClose` | `boolean` (`wrap()` seulement, propre à chaque appel) | `false` |
@@ -233,8 +257,9 @@ await LithaLoader.wrap(saveForm(), { autoClose: true, waitForClose: true });
 
 ```css
 litha-coffee-loader {
-  --litha-primary: #005c35;   /* machine, bouton « Fermer » */
-  --litha-bg: #fffaf0;        /* fond de la fenêtre */
+  --litha-primary: #275a39;   /* machine, bouton « Fermer » */
+  --litha-bg: #fffaf0;        /* halo derrière les textes */
+  --litha-size: 180px;        /* largeur de la machine */
   --litha-coffee: #4a2c1a;    /* café */
   --litha-font: "Inter", system-ui, sans-serif;
 }
@@ -244,7 +269,8 @@ litha-coffee-loader {
 |---|---|
 | `--litha-primary`, `--litha-primary-deep`, `--litha-primary-hi`, `--litha-on-primary` | Machine, étiquette du verre, liserés, texte sur la machine |
 | `--litha-ink`, `--litha-gold`, `--litha-steel`, `--litha-glass` | Contours, liseré doré, tête de groupe, verre |
-| `--litha-bg`, `--litha-text`, `--litha-muted`, `--litha-backdrop` | Fenêtre, textes, fond derrière la fenêtre |
+| `--litha-bg`, `--litha-text`, `--litha-muted` | Halo des textes, textes |
+| `--litha-backdrop`, `--litha-backdrop-blur`, `--litha-size` | Voiles de `backdrop="dim"` et `"blur"`, taille de la machine |
 | `--litha-lcd`, `--litha-lcd-text`, `--litha-lcd-error`, `--litha-power-light` | Écran LCD et voyant |
 | `--litha-coffee`, `--litha-coffee-long`, `--litha-crema`, `--litha-milk-foam`, `--litha-cocoa` | Boissons |
 | `--litha-success`, `--litha-error`, `--litha-focus` | « Bon café ☕ », message d'erreur, anneau de focus |
@@ -282,6 +308,10 @@ LithaLoader.wrap(fetchData(), {
 
 - Message par défaut : « Le café infuse, vos données aussi. » / « The coffee is brewing, and so
   is your data. ». Avec `defaultMessages: false`, l'écran n'affiche que le pourcentage.
+- Tous les textes sont en français par défaut et se remplacent avec `texts` :
+  `{ title, loading, ready, readySubtitle, error, close, rotating }`.
+- `rotateMessages: true` : sous la machine, « Mouture en cours », « On tasse le café »,
+  « L'eau chauffe »… défilent toutes les 2 s (ou vos messages, `texts.rotating`).
 - Les quatre engagements de Litha Espresso sont fournis, en français et en anglais :
 
 ```js
@@ -292,22 +322,32 @@ LithaLoader.wrap(fetchData(), { messages: [CSR_MESSAGES.fr[0]] });
 
 ### Son
 
-Désactivé par défaut. Avec l'attribut `sound` (ou l'option `sound: true`), le loader joue des
-sons courts et doux, synthétisés par la Web Audio API (aucun fichier audio) et calés sur
-l'animation : un petit déclic à l'allumage du voyant, un broyage grave quand les grains
-descendent, un filet continu pendant la coulée, un « ding » à deux notes avec la vapeur, ou un
-« bloop » grave en cas d'erreur.
+Désactivé par défaut (règles de lecture automatique des navigateurs). Avec l'attribut `sound`
+(ou l'option `sound: true`), le loader joue des sons doux, **entièrement synthétisés** par la
+Web Audio API (aucun fichier audio) : un déclic à l'allumage, un broyage grave, puis le café
+qui coule (bruit rose filtré entre 600 et 2 500 Hz, modulé lentement, fondu d'entrée de
+150 ms) avec des petites bulles aléatoires, un « ding » à deux notes avec la vapeur, ou un
+« bloop » grave en cas d'erreur. Le code du son (1,4 Ko gzip) n'est chargé qu'au premier
+affichage avec `sound`.
 
 ```js
-LithaLoader.wrap(fetchData(), { sound: true });
+LithaLoader.wrap(fetchData(), { sound: true, volume: 0.4 });
 ```
 
-- L'`AudioContext` n'est créé qu'à l'affichage (jamais à l'import, donc compatible SSR) et il
-  est fermé à la fermeture ; plus rien ne joue ensuite.
+- L'`AudioContext` n'est créé qu'à l'affichage (jamais à l'import, donc compatible SSR). Il est
+  fermé à la fermeture et par `destroy()`, après un fondu de 60 ms.
 - Les navigateurs bloquent le son tant que l'utilisateur n'a pas interagi avec la page : le
-  loader reste alors silencieux, sans erreur, et l'affichage n'est jamais retardé. Un clic sur
-  un lien ou un bouton avant le chargement suffit.
+  loader reste alors silencieux, sans erreur, et l'affichage n'est jamais retardé. La démo
+  propose un bouton « Son » dans l'en-tête : ce clic suffit.
+- Onglet masqué : son et animations en pause.
 - Avec `prefers-reduced-motion: reduce`, les sons restent, sauf le broyage.
+
+### Progression réelle
+
+Avec `fetch`, un `ReadableStream` et l'en-tête `Content-Length`, la progression suit les octets
+reçus ; sans `Content-Length`, le loader reste en mode indéterminé. Exemple complet dans
+[`docs/api.md`](docs/api.md#progression-réelle-fetch--readablestream) et sur la page
+« Téléchargement » de la démo.
 
 ## Accessibilité
 
@@ -320,9 +360,12 @@ LithaLoader.wrap(fetchData(), { sound: true });
 - **Lecteurs d'écran** : `role="progressbar"`, avec `aria-valuenow` et `aria-valuetext`
   (« Remplissage : 60 % ») en mode déterminé uniquement. Annonces polies aux paliers 25, 50 et
   75 % (une fois chacun), à l'état prêt et à l'état erreur ; jamais à chaque pour cent.
-- **Mouvements réduits** (`prefers-reduced-motion: reduce`) : aucune boucle (vibration, vagues,
-  bulles, vapeur), pas de défilement sur l'écran LCD (alternance avec un message court), textes
-  sans grossissement, fondu supprimé.
+- **Mouvements réduits** (`prefers-reduced-motion: reduce`) : image statique (ni filet, ni
+  vapeur, ni bulles, ni vibration), pourcentage écrit en texte sous la machine, pas de
+  défilement sur l'écran LCD (alternance avec un message court), textes sans grossissement,
+  fondu supprimé. Vérifié par Playwright (`e2e/reduced-motion.spec.ts`).
+- **Vérifié par axe-core** (WCAG 2.1 A/AA) sur la démo, fenêtre ouverte, avec page inerte et
+  focus restauré (`e2e/a11y.spec.ts`).
 - **Contrastes WCAG AA** dans les deux thèmes (texte ≥ 4,5:1, éléments graphiques ≥ 3:1).
 
 ## Thème sombre, responsive et SSR
@@ -331,7 +374,8 @@ LithaLoader.wrap(fetchData(), { sound: true });
   `litha-coffee-loader { color-scheme: dark; }` (ou `light`).
 - **Responsive** : dès 320 px de large. En paysage de faible hauteur (ex. 640 × 360), la
   machine et le texte passent côte à côte ; aucun défilement horizontal.
-- **Isolation** : Shadow DOM, aucun style global, aucun listener sur `document` ou `window`.
+- **Isolation** : Shadow DOM, aucun style global ; un seul listener sur `document`
+  (`visibilitychange`, pause quand l'onglet est masqué), retiré avec l'élément.
   Les styles hérités du site (police, `letter-spacing`, `fill`, `stroke`…) n'atteignent pas le
   composant. La fenêtre s'ouvre dans la couche supérieure : aucun conflit de `z-index`.
 - **SSR** (Next.js, Nuxt, Angular SSR…) : l'import ne touche ni `window` ni `document`, et la
@@ -344,8 +388,43 @@ LithaLoader.wrap(fetchData(), { sound: true });
 
 ## Frameworks
 
-Aucun adaptateur ni dépendance supplémentaire : `LithaLoader.wrap()` fonctionne partout, et la
-balise est un Web Component standard.
+`LithaLoader.wrap()` fonctionne partout, et la balise est un Web Component standard. Des
+**adaptateurs fins** (moins de 1 Ko gzip chacun), en points d'entrée séparés, lient en plus un
+loader au cycle de vie d'un composant. Le framework est une `peerDependency` **facultative** :
+rien n'est installé en plus.
+
+| Import | API |
+|---|---|
+| `@brahimelghalawi/litha-coffee-loader/react` | `useLithaLoader(options)`, composant `<LithaCoffeeLoader {...props} />` |
+| `@brahimelghalawi/litha-coffee-loader/vue` | `useLithaLoader(options)`, `isLithaElement(tag)` |
+| `@brahimelghalawi/litha-coffee-loader/angular` | `injectLithaLoader(options)` |
+
+```jsx
+// React
+import { useLithaLoader } from "@brahimelghalawi/litha-coffee-loader/react";
+function Products() {
+  const loader = useLithaLoader({ exit: "instant" }); // détruit au démontage
+  const load = async () => setItems(await loader.track(fetchProducts()));
+  return <button onClick={load}>Charger</button>;
+}
+```
+
+```ts
+// Vue (dans setup)
+import { useLithaLoader } from "@brahimelghalawi/litha-coffee-loader/vue";
+const loader = useLithaLoader({ exit: "instant" });
+```
+
+```ts
+// Angular (composant ou service)
+import { injectLithaLoader } from "@brahimelghalawi/litha-coffee-loader/angular";
+export class ProductsComponent {
+  private loader = injectLithaLoader({ exit: "instant" });
+  load() { return this.loader.track(fetchProducts()); }
+}
+```
+
+Sans adaptateur :
 
 ### JavaScript seul
 
@@ -464,12 +543,16 @@ Mesures faites dans Chrome sur le build minifié (détail et méthode :
 
 | Mesure | Résultat |
 |---|---|
-| Taille gzip | **12,9 Ko** (ESM et IIFE), zéro dépendance |
+| Cœur ESM (sans son) | **13,5 Kio gzip**, zéro dépendance (objectif de 10 Ko : non atteint) |
+| IIFE / CDN (son inclus) | **14,95 Kio gzip** (maximum du projet : 15 Kio) |
+| Son (chargé à la demande) | 1,4 Kio gzip |
+| Adaptateurs React / Vue / Angular | 0,6 / 0,2 / 0,2 Kio gzip |
 | Fluidité, chargement complet | 59 à 61 images/s, aucune image au-delà de 25 ms, aucune tâche longue |
-| CPU ralenti 4 × (mobile moyen) | 60 images/s une fois la page utilisée ; au tout premier affichage, une tâche de 41 à 57 ms |
-| Travail par image | ≈ 3 ms sur 16,7 (style, mise en page SVG, peinture) |
-| Animations | `transform` et `opacity` uniquement ; SVG dessiné à la main, aucune image ni police externe |
+| Animations | `transform` et `opacity` uniquement ; SVG dessiné à la main, aucune image ni police externe ; en pause quand l'onglet est masqué ; aucun `requestAnimationFrame` hors chargement |
+| Sortie instantanée | fenêtre retirée dans la même image que l'arrivée de la page (écart mesuré ≈ 2 ms, `e2e/timing.spec.ts`) |
 | Après 2 × 100 chargements | 0 élément, timer, `requestAnimationFrame`, animation ou listener restant ; mémoire stable |
+
+Contrôles : `npm run size` (budget par bundle) et `npm run size-limit` (`.size-limit.json`).
 
 ## Navigateurs pris en charge
 
@@ -489,10 +572,13 @@ vérifie à la main dans Chrome, Firefox et Safari.
   - [`docs/design.md`](docs/design.md) : dessin, animations, palette, contrastes, performance ;
   - [`docs/architecture.md`](docs/architecture.md) : couches, cycle de vie, SSR ;
   - [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) : exigences et critères d'acceptation.
-- **Développement** : `npm install`, `npm run dev` (démo), `npm test`, `npm run build`, `npm run size`.
+- **Développement** : `npm install`, `npm run dev` (démo), `npm test`, `npm run test:e2e`
+  (Playwright), `npm run build`, `npm run size`, `npm run size-limit`, `npm run build:demo`.
+- **Historique des versions** : [`CHANGELOG.md`](CHANGELOG.md). **Crédits** : [`CREDITS.md`](CREDITS.md).
 - **Licence** : [MIT](LICENSE).
 - **Crédits** : réalisé pour la Nuit de l'Info 2026, défi « Litha Coffee Loading ».
-  « Litha Espresso » est le nom du partenaire du défi. Aucun logo officiel n'est reproduit, et
-  le vert `#005C35` est une approximation, pas une couleur officielle. La machine est un dessin
+  « Litha Espresso » est le nom du partenaire du défi. Aucun logo officiel n'est reproduit (le
+  nom est écrit en texte simple), et le vert `#275A39` est une approximation relevée sur une
+  image du logo, pas une couleur officielle. La machine est un dessin
   original. Les messages sur l'entreprise se limitent aux quatre engagements fournis par le
   défi.

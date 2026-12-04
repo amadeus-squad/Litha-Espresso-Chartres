@@ -36,11 +36,18 @@ seule. L'import est sans erreur en SSR : la balise n'est enregistrée que dans u
 | `lang` | `"fr"` \| `"en"` | `"fr"` | Langue des textes, appliquée au contenu du Shadow DOM. |
 | `drink` | `"espresso"` \| `"long"` \| `"cappuccino"` | `"espresso"` | Boisson (F16) : seules les couleurs et les couches du verre changent, pas le timing. |
 | `sound` | booléen | absent | Sons courts et doux synthétisés par la Web Audio API (F18), sans fichier audio. Désactivés par défaut ; pris en compte au prochain affichage. Voir [Son](#son-f18). |
+| `volume` | nombre 0–1 | `0.5` | Volume du son. Hors bornes : ramené dans 0–1. |
+| `exit` | `"ready"` \| `"instant"` | `"ready"` | Fin du chargement. `ready` : état « Bon café ☕ » animé, puis fermeture. `instant` : à `finish()` (ou à 100 %), la fenêtre disparaît **tout de suite**, dans la même tâche : sans `min-duration`, sans attendre l'animation, sans fondu. `litha-ready` puis `litha-close` (`reason: "auto"`) sont émis aussitôt ; le son s'éteint en 60 ms. `show-delay` reste appliqué. L'état erreur n'est pas concerné. |
+| `size` | `"sm"` \| `"md"` \| `"lg"` | `"md"` | Taille de la machine : `clamp(96px, 13vmin, 150px)`, `clamp(120px, 18vmin, 200px)`, `clamp(160px, 26vmin, 280px)`. La variable `--litha-size` (ou `theme.size`) la remplace. |
+| `backdrop` | `"none"` \| `"dim"` \| `"blur"` | `"none"` | Fond derrière la fenêtre. `none` : transparent, la page reste visible (elle est tout de même inerte). `dim` : voile sombre. `blur` : voile clair et flou de 6 px. |
+| `rotate-messages` | booléen | absent | Fait défiler, toutes les 2 s, de courts messages humoristiques sous la machine à la place de « Chargement » (`ROTATING_MESSAGES`, ou `texts.rotating`). Désactivé par défaut. Mouvements réduits : pas de rotation. |
 
 ### Propriétés JS
 
-Chaque attribut a une propriété du même nom en camelCase. Trois propriétés n'ont pas
-d'attribut, car leurs valeurs sont des objets ou des tableaux.
+Chaque attribut a une propriété du même nom en camelCase. Quatre propriétés n'ont pas
+d'attribut, car leurs valeurs sont des objets ou des tableaux. Une valeur invalide d'un
+attribut à valeurs fixes (`mode`, `lang`, `drink`, `exit`, `size`, `backdrop`) donne sa
+valeur par défaut.
 
 | Propriété | Type | Défaut | Attribut |
 |---|---|---|---|
@@ -55,9 +62,15 @@ d'attribut, car leurs valeurs sont des objets ou des tableaux.
 | `lang` | `"fr" \| "en"` | `"fr"` | `lang` |
 | `drink` | `"espresso" \| "long" \| "cappuccino"` | `"espresso"` | `drink` |
 | `sound` | `boolean` | `false` | `sound` |
+| `volume` | `number` | `0.5` | `volume` |
+| `exit` | `"ready" \| "instant"` | `"ready"` | `exit` |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | `size` |
+| `backdrop` | `"none" \| "dim" \| "blur"` | `"none"` | `backdrop` |
+| `rotateMessages` | `boolean` | `false` | `rotate-messages` |
 | `messages` | `string[]` | `[]` | — (propriété uniquement) |
 | `defaultMessages` | `boolean` | `true` | — (propriété uniquement) |
 | `theme` | `LithaTheme` (objet) | `{}` | — (propriété uniquement) |
+| `texts` | `Partial<LithaTexts>` | `{}` | — (propriété uniquement) : remplace les textes affichés (voir [Textes](#textes-texts)). |
 
 ### Méthodes
 
@@ -68,6 +81,7 @@ d'attribut, car leurs valeurs sont des objets ou des tableaux.
 | `finish(): void` | Complète le verre et passe à l'état « Bon café ☕ ». |
 | `fail(message?: string): void` | Passe à l'état erreur, avec un message bienveillant (texte par défaut ou `message`). `litha-error` reçoit `{ error: message }` (`undefined` sans message). |
 | `close(): void` | Ferme la fenêtre en fondu ; `litha-close` avec `reason: "api"`. Pendant le chargement : fondu immédiat, sans état prêt. Avant `show-delay` : rien ne s'affiche, `litha-close` (`reason: "api"`) est émis, jamais `litha-show`. |
+| `hide(): void` | Alias de `close()`. |
 
 ### Événements DOM
 
@@ -124,6 +138,9 @@ new LithaLoader(options?: LithaLoaderOptions)
 | Méthode | Description |
 |---|---|
 | `show()`, `setProgress(n)`, `finish()`, `fail(message?)`, `close()` | Mêmes règles que les méthodes de l'élément. Avant le premier `show()`, les quatre dernières sont sans effet. |
+| `hide()` | Alias de `close()`. |
+| `track(operation)` | Instance : `show()`, puis `finish()` si l'opération réussit, `fail()` si elle échoue (`detail.error` : la raison du rejet). Renvoie l'opération telle quelle. |
+| `LithaLoader.track(operation, options?)` | Statique : alias de `LithaLoader.wrap()`. |
 | `destroy()` | Retire l'élément et tous les listeners ajoutés par `LithaLoader`, sans émettre d'événement (comme tout retrait du DOM) ; les timers de l'élément sont nettoyés. Un `show()` ultérieur crée un nouvel élément. |
 | `LithaLoader.wrap(operation, options?)` | Statique, voir ci-dessous. |
 
@@ -140,6 +157,12 @@ new LithaLoader(options?: LithaLoaderOptions)
 | `lang` | `"fr" \| "en"` | `"fr"` | Attribut `lang`. |
 | `drink` | `"espresso" \| "long" \| "cappuccino"` | `"espresso"` | Attribut `drink` (F16). |
 | `sound` | `boolean` | `false` | Attribut `sound` (F18). |
+| `volume` | `number` (0–1) | `0.5` | Attribut `volume`. |
+| `exit` | `"ready" \| "instant"` | `"ready"` | Attribut `exit`. |
+| `size` | `"sm" \| "md" \| "lg"` | `"md"` | Attribut `size`. |
+| `backdrop` | `"none" \| "dim" \| "blur"` | `"none"` | Attribut `backdrop`. |
+| `rotateMessages` | `boolean` | `false` | Attribut `rotate-messages`. |
+| `texts` | `Partial<LithaTexts>` | `{}` | Textes affichés (voir [Textes](#textes-texts)). |
 | `theme` | `LithaTheme` | `{}` | Objet converti en variables `--litha-*` sur l'hôte (voir Personnalisation). |
 | `messages` | `string[]` | `[]` | Le **premier** message remplace le message par défaut de l'écran LCD (par exemple lié au sujet national). |
 | `defaultMessages` | `boolean` | `true` | `false` retire le message par défaut : sans message personnalisé, l'écran n'affiche que le pourcentage. |
@@ -227,17 +250,20 @@ Repris du cahier des charges §5.4 :
 
 ## Son (F18)
 
-Activé par l'attribut `sound` (ou l'option `sound: true`). Tous les sons sont synthétisés par
-la Web Audio API (aucun fichier), courts et doux (volume général 0,12), calés sur l'animation :
+Activé par l'attribut `sound` (ou l'option `sound: true`), volume réglé par `volume` (0–1,
+défaut 0,5). Tous les sons sont **synthétisés** par la Web Audio API : aucun fichier audio,
+aucune ressource tierce. Le code du son est un **bloc séparé** (1,4 Ko gzip) chargé seulement
+au premier affichage avec `sound` (le build IIFE l'inclut).
 
 | Moment | Son | Synthèse |
 |---|---|---|
-| Le voyant s'allume (affichage) | Petit déclic | Bruit blanc filtré (passe-haut), 30 ms |
-| Les grains commencent à descendre (+300 ms) | Broyage grave, 0,6 s, qui s'éteint | Dent de scie à 62 Hz, passe-bas, léger trémolo |
-| Le filet coule (+300 ms jusqu'à la fin) | Écoulement continu, discret | Bruit passe-bande vers 1,5 kHz, volume modulé lentement au hasard ; monte avec le filet, s'éteint quand il se détache |
-| Café prêt, avec la vapeur | « Ding » à deux notes | Deux sinus (880 Hz puis 1 318 Hz), attaque courte, décroissance naturelle |
-| Erreur | « Bloop » grave, jamais agressif | Sinus dont la hauteur descend de 300 à 95 Hz |
-| Fermeture | Fondu | Volume général ramené à 0 pendant le fondu de la fenêtre |
+| Le voyant s'allume (affichage) | Petit déclic | Bruit filtré (passe-haut), 30 ms |
+| Les grains descendent (+300 ms) | Broyage grave, 0,6 s | Dent de scie à 62 Hz, passe-bas, léger trémolo |
+| Le café coule (+300 ms jusqu'à la fin) | Écoulement continu et doux | Bruit **rose**, filtre passe-bande dont le centre se promène lentement au hasard entre ~850 et ~1 950 Hz (bande 600–2 500 Hz), volume modulé lentement ; **fondu d'entrée de 150 ms** |
+| Pendant l'écoulement | « Glouglou » | 0 à 2 bulles toutes les 400 ms, à des instants aléatoires : sinus courts (40–90 ms) qui montent de ~300 à ~900 Hz |
+| Café prêt, avec la vapeur | « Ding » à deux notes | Deux sinus (880 Hz puis 1 318 Hz) |
+| Erreur | « Bloop » grave, jamais agressif | Sinus qui descend de 300 à 95 Hz |
+| Fermeture | Fondu | Volume ramené à 0 en **60 ms** (≤ 80 ms), puis contexte fermé |
 
 - **Création** : l'`AudioContext` est créé à l'affichage (passage à `brewing`), seulement si
   `sound` est présent ; jamais à l'import (SSR), ni si le chargement se termine avant
@@ -245,11 +271,12 @@ la Web Audio API (aucun fichier), courts et doux (volume général 0,12), calés
 - **Contexte suspendu** : les navigateurs suspendent l'audio tant que l'utilisateur n'a pas
   interagi avec la page. Le loader appelle `resume()` ; tant que le contexte reste suspendu,
   il est silencieux, sans erreur, et l'affichage n'attend jamais le son. Un son ponctuel qui
-  n'a pas pu jouer à temps est abandonné (jamais rejoué en rafale) ; le filet démarre si le
-  contexte reprend pendant la coulée.
+  n'a pas pu jouer à temps est abandonné (jamais rejoué en rafale).
+- **Onglet masqué** (`document.hidden`) : l'audio est suspendu et les animations sont mises
+  en pause ; tout reprend au retour.
 - **Mouvements réduits** : les sons restent (ce n'est pas du mouvement), sauf le broyage.
-- **Nettoyage** : à la fermeture, au remplacement d'un chargement et au retrait du DOM, tous
-  les nœuds sont arrêtés et le contexte est fermé ; plus rien ne joue.
+- **Nettoyage** : à la fermeture, au remplacement d'un chargement, au retrait du DOM et à
+  `destroy()`, tous les nœuds sont arrêtés et le contexte est fermé.
 - Sans Web Audio (navigateur ancien) : aucun son, aucune erreur.
 
 ## Personnalisation
@@ -266,8 +293,8 @@ Ce sont des **valeurs par défaut à ajuster**, et non une charte officielle.
 | `--litha-primary-hi` | Liserés clairs de la tête et du plateau |
 | `--litha-on-primary` | Texte sur `--litha-primary` (nom « Litha Espresso », bouton) |
 | `--litha-ink` | Contours, couvercle de la trémie, porte-filtre, anse du verre |
-| `--litha-bg` | Fond de la fenêtre (carte crème, sombre en thème sombre) |
-| `--litha-text` | « Loading » et ses points |
+| `--litha-bg` | Halo derrière les textes, pour les garder lisibles sur la page (la fenêtre n'a plus de carte : fond transparent) |
+| `--litha-text` | « Chargement » et ses points |
 | `--litha-muted` | Sous-titre de l'état prêt |
 | `--litha-gold` | Liseré doré de la tête |
 | `--litha-steel` | Tête de groupe |
@@ -284,7 +311,9 @@ Ce sont des **valeurs par défaut à ajuster**, et non une charte officielle.
 | `--litha-success` | Texte « Bon café ☕ » |
 | `--litha-error` | Message de l'état erreur (ambre) |
 | `--litha-focus` | Anneau de focus |
-| `--litha-backdrop` | Fond semi-transparent derrière la fenêtre (`::backdrop`) |
+| `--litha-backdrop` | Voile de `backdrop="dim"` |
+| `--litha-backdrop-blur` | Voile clair de `backdrop="blur"` (avec un flou de 6 px) |
+| `--litha-size` | Largeur de la machine (défaut `clamp(120px, 18vmin, 200px)`) |
 | `--litha-font` | Pile de polices système (aucune police externe) |
 | `--litha-font-mono` | Police monospace système de l'écran LCD |
 
@@ -310,7 +339,7 @@ Objet dont chaque clé camelCase devient une variable `--litha-*` en kebab-case 
 
 ```js
 const loader = new LithaLoader({
-  theme: { primary: "#005C35", onPrimary: "#FFFFFF" },
+  theme: { primary: "#275A39", onPrimary: "#FFFFFF" },
 });
 ```
 
@@ -333,6 +362,75 @@ const loader = new LithaLoader({
 import { CSR_MESSAGES } from "@brahimelghalawi/litha-coffee-loader";
 loader.messages = [CSR_MESSAGES.fr[0]]; // « Litha Espresso torréfie son café aux granulés de bois. »
 ```
+
+### Textes (`texts`)
+
+Tous les textes affichés sont en français par défaut (`lang="fr"`) et se remplacent un par un
+avec `texts` (propriété de l'élément ou option de `LithaLoader`) ; les clés absentes gardent
+le texte de la langue.
+
+| Clé | Défaut (fr) | Défaut (en) |
+|---|---|---|
+| `title` | Préparation de votre café | Preparing your coffee |
+| `loading` | Chargement | Loading |
+| `ready` | Bon café ☕ | Enjoy your coffee ☕ |
+| `readySubtitle` | Prêt à être dégusté | Ready to enjoy |
+| `error` | Oups, le café a débordé… Le chargement a échoué. | Oops, the coffee spilled… Loading failed. |
+| `close` | Fermer | Close |
+| `rotating` | `ROTATING_MESSAGES.fr` | `ROTATING_MESSAGES.en` |
+
+`rotating` sert avec `rotate-messages` : un message toutes les 2 s, à la place de
+« Chargement ». Messages par défaut (fr) : « Mouture en cours », « On tasse le café »,
+« L'eau chauffe », « Extraction en cours », « Encore une gorgée de patience ».
+
+```js
+new LithaLoader({ rotateMessages: true, texts: { title: "Envoi du formulaire", loading: "Envoi" } });
+```
+
+## Alias
+
+- **Balise `<litha-loader>`** : même élément que `<litha-coffee-loader>` (sous-classe
+  enregistrée sous un second nom, `ALIAS_TAG_NAME`).
+- **`hide()`** = `close()` ; **`LithaLoader.track()`** = `LithaLoader.wrap()`.
+
+## Progression réelle (`fetch` + `ReadableStream`)
+
+Avec `Content-Length`, la progression suit les octets reçus ; sans lui (réponse compressée,
+`Transfer-Encoding: chunked`), le loader reste en mode indéterminé (`mode: "auto"`).
+
+```js
+async function fetchWithProgress(url) {
+  const loader = new LithaLoader({ exit: "instant" }); // mode "auto"
+  loader.show();
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const total = Number(response.headers.get("Content-Length")) || 0;
+    if (!response.body || total === 0) {
+      const blob = await response.blob(); // taille inconnue : indéterminé
+      loader.finish();
+      return blob;
+    }
+    const reader = response.body.getReader();
+    const chunks = [];
+    for (let received = 0; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      loader.setProgress(Math.min(99, (received / total) * 100));
+    }
+    loader.finish(); // disparaît tout de suite (exit: "instant")
+    return new Blob(chunks);
+  } catch (error) {
+    loader.fail();
+    throw error;
+  }
+}
+```
+
+Pour une requête cross-origin, le serveur doit exposer `Content-Length`
+(`Access-Control-Expose-Headers`), sinon l'en-tête est invisible et le mode reste indéterminé.
 
 ## Exemples
 
@@ -363,7 +461,7 @@ const loader = new LithaLoader({
   autoClose: true,
   lang: "fr",
   messages: ["Préparation de vos données…"],
-  theme: { primary: "#005C35" },
+  theme: { primary: "#275A39" },
   onReady: () => console.log("Bon café !"),
 });
 loader.show();
@@ -405,6 +503,47 @@ L'URL sans chemin sert le fichier du champ `jsdelivr` de `package.json`
 (`dist/litha-coffee-loader.iife.js`). En production, figer la version :
 `…/@brahimelghalawi/litha-coffee-loader@0.1.0`.
 
+### Adaptateurs React, Vue et Angular
+
+Trois points d'entrée séparés, très fins (moins de 1 Ko gzip chacun), pour lier un
+`LithaLoader` au cycle de vie d'un composant. Le framework est une `peerDependency`
+**facultative** : le paquet principal n'en dépend jamais, et un projet sans React n'installe
+rien de plus.
+
+| Import | Exports |
+|---|---|
+| `@brahimelghalawi/litha-coffee-loader/react` | `useLithaLoader(options)` (même instance à chaque rendu, `destroy()` au démontage) ; composant `<LithaCoffeeLoader>` (attributs en camelCase, `messages`/`theme`/`texts`, `onShow`…`onClose`) |
+| `@brahimelghalawi/litha-coffee-loader/vue` | `useLithaLoader(options)` (dans `setup()`, `destroy()` au démontage) ; `isLithaElement(tag)` pour `compilerOptions.isCustomElement` |
+| `@brahimelghalawi/litha-coffee-loader/angular` | `injectLithaLoader(options)` (contexte d'injection, `destroy()` avec `DestroyRef`), sans décorateur |
+
+```jsx
+import { useLithaLoader } from "@brahimelghalawi/litha-coffee-loader/react";
+
+function Products() {
+  const loader = useLithaLoader({ exit: "instant" });
+  const load = () => loader.track(fetch("/api/products").then((r) => r.json())).then(setItems);
+  return <button onClick={load}>Charger</button>;
+}
+```
+
+```ts
+// Vue (setup)
+import { useLithaLoader } from "@brahimelghalawi/litha-coffee-loader/vue";
+const loader = useLithaLoader({ exit: "instant" });
+const items = await loader.track(fetch("/api/products").then((r) => r.json()));
+```
+
+```ts
+// Angular (composant ou service)
+import { injectLithaLoader } from "@brahimelghalawi/litha-coffee-loader/angular";
+export class ProductsComponent {
+  private loader = injectLithaLoader({ exit: "instant" });
+  load() { return this.loader.track(fetch("/api/products").then((r) => r.json())); }
+}
+```
+
+Les exemples suivants utilisent la balise directement, sans adaptateur.
+
 ### React
 
 Avant React 19, les propriétés objet (`messages`, `theme`) et les événements passent par une
@@ -420,7 +559,7 @@ export function CoffeeLoader({ onReady }) {
   useEffect(() => {
     const el = ref.current;
     el.messages = ["Chargement de vos données…"];
-    el.theme = { primary: "#005C35" };
+    el.theme = { primary: "#275A39" };
     el.addEventListener("litha-ready", onReady);
     return () => el.removeEventListener("litha-ready", onReady);
   }, [onReady]);
@@ -470,7 +609,7 @@ export class CoffeeLoaderComponent {
 }
 ```
 
-Ces exemples n'ajoutent aucune dépendance au paquet.
+Ces exemples n'ajoutent aucune dépendance d'exécution au paquet.
 
 ## Fonctionnalités non définies
 
