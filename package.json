@@ -26,11 +26,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/brahimelghalawi/Litha-Espresso-Chartres.git"
+    "url": "git+https://github.com/amadeus-squad/Litha-Espresso-Chartres.git"
   },
-  "homepage": "https://github.com/brahimelghalawi/Litha-Espresso-Chartres#readme",
+  "homepage": "https://github.com/amadeus-squad/Litha-Espresso-Chartres#readme",
   "bugs": {
-    "url": "https://github.com/brahimelghalawi/Litha-Espresso-Chartres/issues"
+    "url": "https://github.com/amadeus-squad/Litha-Espresso-Chartres/issues"
   },
   "type": "module",
   "files": [

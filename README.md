@@ -3,10 +3,10 @@
 **Un indicateur de chargement en forme de machine à café Litha Espresso : pendant vos requêtes, elle remplit un verre de café dans une fenêtre modale accessible.**
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/brahimelghalawi/Litha-Espresso-Chartres/main/docs/demo.gif" width="260" alt="La machine Litha Espresso remplit un verre de café ; « Chargement » et le pourcentage s'affichent dessous, puis « Bon café ☕ » apparaît avec la vapeur." />
+  <img src="https://raw.githubusercontent.com/amadeus-squad/Litha-Espresso-Chartres/main/docs/demo.gif" width="260" alt="La machine Litha Espresso remplit un verre de café ; « Chargement » et le pourcentage s'affichent dessous, puis « Bon café ☕ » apparaît avec la vapeur." />
 </p>
 
-[Démo en ligne](https://brahimelghalawi.github.io/Litha-Espresso-Chartres/) · [Paquet npm](https://www.npmjs.com/package/@brahimelghalawi/litha-coffee-loader) · [Code source](https://github.com/brahimelghalawi/Litha-Espresso-Chartres) · [Documentation de l'API](docs/api.md) · [Exemple HTML sans build](examples/plain-html/index.html)
+[Démo en ligne](https://amadeus-squad.github.io/Litha-Espresso-Chartres/) · [Paquet npm](https://www.npmjs.com/package/@brahimelghalawi/litha-coffee-loader) · [Code source](https://github.com/amadeus-squad/Litha-Espresso-Chartres) · [Documentation de l'API](docs/api.md) · [Exemple HTML sans build](examples/plain-html/index.html)
 
 Web Component sans dépendance, avec une classe JavaScript au-dessus : modes déterminé,
 indéterminé et automatique, `wrap(promise)` en une ligne, anti-flash, états « prêt » et
@@ -661,7 +661,7 @@ Navigateurs récents : Chrome et Edge ≥ 111, Firefox ≥ 113, Safari ≥ 16.2.
 
 ## Démo
 
-[https://brahimelghalawi.github.io/Litha-Espresso-Chartres/](https://brahimelghalawi.github.io/Litha-Espresso-Chartres/) : « Le Comptoir du Grain », un café fictif dont chaque page se charge
+[https://amadeus-squad.github.io/Litha-Espresso-Chartres/](https://amadeus-squad.github.io/Litha-Espresso-Chartres/) : « Le Comptoir du Grain », un café fictif dont chaque page se charge
 avec le loader, avec une page de téléchargement à progression réelle et une page de réglages
 pour essayer toutes les options.
 
