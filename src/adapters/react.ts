@@ -3,15 +3,54 @@
 // (React < 19 ne les transmet pas aux éléments personnalisés).
 // Imports autorisés : react (peerDependency facultative) et le paquet lui-même.
 // Exigences : intégration dans les frameworks (§11), sans dépendance ajoutée au cœur.
-import { createElement, useEffect, useRef, type ReactElement } from "react";
+import { createElement, useEffect, useRef, type DetailedHTMLProps, type HTMLAttributes, type ReactElement } from "react";
 import {
   LithaLoader,
   type LithaCloseReason,
   type LithaCoffeeLoaderElement,
+  type LithaEventMap,
   type LithaLoaderOptions,
   type LithaTexts,
   type LithaTheme,
 } from "@brahimelghalawi/litha-coffee-loader";
+
+/**
+ * Props JSX de <litha-coffee-loader> : attributs HTML (kebab-case), propriétés objet et
+ * événements `onlitha-*` (transmis directement par React 19 ; avant React 19, passer les
+ * propriétés objet et les événements par une ref).
+ */
+export type LithaCoffeeLoaderJSXProps = DetailedHTMLProps<HTMLAttributes<LithaCoffeeLoaderElement>, LithaCoffeeLoaderElement> & {
+  progress?: number | string;
+  mode?: LithaLoaderOptions["mode"];
+  open?: boolean;
+  "show-delay"?: number | string;
+  "min-duration"?: number | string;
+  "ready-duration"?: number | string;
+  "auto-close"?: boolean;
+  dismissible?: boolean;
+  lang?: LithaLoaderOptions["lang"];
+  drink?: LithaLoaderOptions["drink"];
+  sound?: boolean;
+  volume?: number | string;
+  exit?: LithaLoaderOptions["exit"];
+  size?: LithaLoaderOptions["size"];
+  backdrop?: LithaLoaderOptions["backdrop"];
+  "rotate-messages"?: boolean;
+  messages?: readonly string[];
+  defaultMessages?: boolean;
+  theme?: LithaTheme;
+  texts?: Partial<LithaTexts>;
+} & { [K in keyof LithaEventMap as `on${K}`]?: (event: LithaEventMap[K]) => void };
+
+// Types JSX des balises, activés par `import type {} from "…/react"` (aucun code chargé).
+declare module "react" {
+  namespace JSX {
+    interface IntrinsicElements {
+      "litha-coffee-loader": LithaCoffeeLoaderJSXProps;
+      "litha-loader": LithaCoffeeLoaderJSXProps;
+    }
+  }
+}
 
 /**
  * Un LithaLoader lié au composant : créé au premier rendu (avec ces options), détruit au

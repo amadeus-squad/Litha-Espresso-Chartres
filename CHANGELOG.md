@@ -25,6 +25,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
   page « Téléchargement » (progression réelle avec `fetch` et `ReadableStream`), nouveaux
   réglages ; build statique (`npm run build:demo`) et workflow GitHub Pages.
 - Tests Playwright (minutage, mouvements réduits, axe-core), size-limit, tests des adaptateurs.
+- Types JSX de `<litha-coffee-loader>` et `<litha-loader>` pour React 18 et 19
+  (`import type {} from "…/react"`).
+- Exemples minimaux React 18, React 19, Vue 3, Angular et Svelte 5 dans `examples/` (hors
+  paquet npm).
+- Tests : durées nulles, ordre complet des événements, aucun `requestAnimationFrame` ni
+  écouteur restant après le retrait du DOM ; couverture (`npm run test:coverage`) ;
+  intégration continue (`.github/workflows/ci.yml` : types, build, tests, taille).
 
 ### Modifié
 

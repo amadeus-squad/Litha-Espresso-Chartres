@@ -542,6 +542,18 @@ export class ProductsComponent {
 }
 ```
 
+**TypeScript et JSX** : `dist/index.d.ts` déclare les balises dans `HTMLElementTagNameMap`
+(utilisé par Angular, `document.createElement` et `querySelector`). Pour React (18 et 19), les
+types JSX de `<litha-coffee-loader>` et `<litha-loader>` (attributs, `messages`, `theme`,
+`texts`, événements `onlitha-*`) sont activés par un import de types seul, sans code chargé :
+
+```ts
+import type {} from "@brahimelghalawi/litha-coffee-loader/react";
+```
+
+Projets complets et minimaux : `examples/` (React 18, React 19, Vue 3, Angular, Svelte 5,
+HTML seul).
+
 Les exemples suivants utilisent la balise directement, sans adaptateur.
 
 ### React

@@ -471,7 +471,16 @@ loader.show();
 ## Frameworks
 
 La balise est un Web Component standard, et `LithaLoader.wrap()` fonctionne partout. Aucun
-framework n'est requis ni installé.
+framework n'est requis ni installé. Projets complets et minimaux pour chaque framework :
+[`examples/`](examples/README.md).
+
+**TypeScript** : les balises sont déclarées dans `HTMLElementTagNameMap`. Pour typer
+`<litha-coffee-loader>` en JSX (React 18 et 19 : attributs, `messages`, `theme`, `texts`,
+événements `onlitha-*`), un import de types seul suffit, sans code chargé :
+
+```ts
+import type {} from "@brahimelghalawi/litha-coffee-loader/react";
+```
 
 ### React 18 et avant
 
