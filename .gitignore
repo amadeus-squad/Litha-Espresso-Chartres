@@ -3,3 +3,7 @@ dist/
 coverage/
 *.log
 .DS_Store
+demo-dist/
+test-results/
+playwright-report/
+.vitest/

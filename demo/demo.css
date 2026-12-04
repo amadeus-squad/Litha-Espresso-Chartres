@@ -8,8 +8,8 @@
   --ink: light-dark(#2d1d15, #f3e9dd);
   --muted: light-dark(#5c4a40, #c9bcb0);
   --line: light-dark(#e6dccf, #3a2f29);
-  --accent: light-dark(#005c35, #7cc49a);
-  --on-accent: light-dark(#ffffff, #10231a);
+  --accent: light-dark(#275a39, #a9bdb0);
+  --on-accent: light-dark(#ffffff, #14201a);
   --notice-bg: light-dark(#fdf1df, #3a2a17);
   --notice-ink: light-dark(#6e4510, #f2c27a);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -25,7 +25,7 @@ body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
 .skip { position: absolute; left: -999px; top: 0; padding: .5rem 1rem; background: var(--accent); color: var(--on-accent); }
 .skip:focus { left: 1rem; z-index: 1; }
 
-.site-header { background: #005c35; color: #fff; }
+.site-header { background: #275a39; color: #fff; }
 .header-inner { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding-block: .75rem; }
 .logo { color: #fff; font-weight: 800; font-size: 1.15rem; text-decoration: none; letter-spacing: .01em; }
 .nav { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: 0; list-style: none; }
@@ -34,8 +34,13 @@ body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
   border-radius: 999px; color: #fff; text-decoration: none; font-weight: 600;
 }
 .nav a:hover { background: rgb(255 255 255 / .12); }
-.nav a[aria-current="page"] { background: #fff; color: #005c35; }
-.nav a:focus-visible, .logo:focus-visible { outline: 3px solid #e1bd8f; outline-offset: 2px; }
+.nav a[aria-current="page"] { background: #fff; color: #275a39; }
+.nav a:focus-visible, .logo:focus-visible, .sound-toggle:focus-visible { outline: 3px solid #e1bd8f; outline-offset: 2px; }
+.sound-toggle {
+  min-height: 44px; margin-left: auto; padding: 0 1rem; border: 2px solid #fff; border-radius: 999px;
+  background: transparent; color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+.sound-toggle[aria-pressed="true"] { background: #fff; color: #275a39; }
 
 .notice {
   margin: 1rem 0 0; padding: .75rem 1rem; border-radius: 10px;
@@ -74,6 +79,8 @@ body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
 .form .check input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
 .form select:focus-visible, .form input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .hint { margin: 0; color: var(--muted); font-size: .9rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.actions .button { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 
 .code {
   margin: .5rem 0 1rem; padding: 1rem; overflow-x: auto; border-radius: 10px;

@@ -1,8 +1,19 @@
 // Rôle : script de la démo : petit site de café fictif à routage par hash ; chaque navigation
-// charge la page par une requête simulée, enveloppée par LithaLoader.wrap() (une ligne).
+// charge la page par une requête simulée, enveloppée par LithaLoader.wrap() (une ligne), en
+// sortie instantanée : la fenêtre disparaît dans la même tâche que l'arrivée de la page.
 // Imports autorisés : src/index.ts uniquement.
 // Exigences : F1–F19 (démonstration), livrable « démo accessible en ligne ».
-import { CSR_MESSAGES, EVENTS, LithaLoader, type LithaDrink, type LithaLang, type LithaLoaderOptions } from "../src/index";
+import {
+  CSR_MESSAGES,
+  EVENTS,
+  LithaLoader,
+  type LithaBackdrop,
+  type LithaDrink,
+  type LithaExit,
+  type LithaLang,
+  type LithaLoaderOptions,
+  type LithaSize,
+} from "../src/index";
 
 // ---------------------------------------------------------------- éléments
 
@@ -14,6 +25,7 @@ const $ = <T extends Element>(selector: string): T => {
 
 const main = $<HTMLElement>("#contenu");
 const notice = $<HTMLParagraphElement>("#notice");
+const soundToggle = $<HTMLButtonElement>("#sound-toggle");
 
 // Les événements du loader (bubbles et composed) vont dans la console, pas à l'écran.
 for (const type of Object.values(EVENTS)) {
@@ -30,10 +42,27 @@ interface Settings {
   autoClose: boolean;
   dismissible: boolean;
   sound: boolean;
+  volume: number;
+  exit: LithaExit;
+  size: LithaSize;
+  backdrop: LithaBackdrop;
+  rotateMessages: boolean;
 }
 
 const STORAGE_KEY = "litha-demo-settings";
-const DEFAULT_SETTINGS: Settings = { drink: "espresso", lang: "fr", scheme: "", autoClose: true, dismissible: false, sound: false };
+const DEFAULT_SETTINGS: Settings = {
+  drink: "espresso",
+  lang: "fr",
+  scheme: "",
+  autoClose: true,
+  dismissible: false,
+  sound: false,
+  volume: 0.5,
+  exit: "instant",
+  size: "md",
+  backdrop: "none",
+  rotateMessages: false,
+};
 
 function loadSettings(): Settings {
   try {
@@ -53,12 +82,14 @@ function applySettings(): void {
   root.style.colorScheme = settings.scheme;
   if (settings.scheme) root.dataset.scheme = settings.scheme;
   else delete root.dataset.scheme;
+  soundToggle.setAttribute("aria-pressed", String(settings.sound));
+  soundToggle.textContent = settings.sound ? "Son : activé" : "Son : désactivé";
 }
 
 /** Options du loader pour une navigation : réglages de la page Paramètres, plus un fait RSE éventuel. */
 function loaderOptions(messages: string[]): LithaLoaderOptions {
-  const { drink, lang, autoClose, dismissible, sound } = settings;
-  return { drink, lang, autoClose, dismissible, sound, messages };
+  const { drink, lang, autoClose, dismissible, sound, volume, exit, size, backdrop, rotateMessages } = settings;
+  return { drink, lang, autoClose, dismissible, sound, volume, exit, size, backdrop, rotateMessages, messages };
 }
 
 function saveSettings(next: Partial<Settings>): void {
@@ -72,6 +103,93 @@ function saveSettings(next: Partial<Settings>): void {
 }
 
 applySettings();
+
+// Son désactivé par défaut (règles de lecture automatique des navigateurs) : ce bouton, un geste
+// de l'utilisateur, l'active pour les chargements suivants.
+soundToggle.addEventListener("click", () => saveSettings({ sound: !settings.sound }));
+
+// ---------------------------------------------------------------- progression réelle
+
+const DOWNLOADS = {
+  sized: "https://upload.wikimedia.org/wikipedia/commons/4/45/A_small_cup_of_coffee.JPG",
+  unsized: "https://jsonplaceholder.typicode.com/photos",
+} as const;
+
+const DOWNLOAD_SNIPPET = `// Progression réelle si Content-Length est connu, sinon mode indéterminé.
+async function fetchWithProgress(url, options) {
+  const loader = new LithaLoader({ exit: "instant", ...options }); // mode "auto"
+  loader.show();
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(\`HTTP \${response.status}\`);
+    const total = Number(response.headers.get("Content-Length")) || 0;
+    if (!response.body || total === 0) {
+      const blob = await response.blob(); // taille inconnue : indéterminé
+      loader.finish();
+      return blob;
+    }
+    const reader = response.body.getReader();
+    const chunks = [];
+    for (let received = 0; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      loader.setProgress(Math.min(99, (received / total) * 100));
+    }
+    loader.finish(); // disparaît tout de suite (exit: "instant")
+    return new Blob(chunks);
+  } catch (error) {
+    loader.fail();
+    throw error;
+  }
+}`;
+
+/** Le même code que l'extrait affiché sur la page Téléchargement. */
+async function fetchWithProgress(url: string, options: LithaLoaderOptions): Promise<Blob> {
+  const loader = new LithaLoader({ exit: "instant", ...options });
+  loader.show();
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const total = Number(response.headers.get("Content-Length")) || 0;
+    if (!response.body || total === 0) {
+      const blob = await response.blob();
+      loader.finish();
+      return blob;
+    }
+    const reader = response.body.getReader();
+    const chunks: BlobPart[] = [];
+    for (let received = 0; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.length;
+      loader.setProgress(Math.min(99, (received / total) * 100));
+    }
+    loader.finish();
+    return new Blob(chunks);
+  } catch (error) {
+    loader.fail();
+    throw error;
+  }
+}
+
+function bindDownloads(): void {
+  const result = document.querySelector<HTMLElement>("#download-result");
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-download]")) {
+    button.addEventListener("click", async () => {
+      const kind = button.dataset.download as keyof typeof DOWNLOADS;
+      const { drink, lang, sound, volume, size, backdrop } = settings;
+      try {
+        const blob = await fetchWithProgress(DOWNLOADS[kind], { drink, lang, sound, volume, size, backdrop, autoClose: true });
+        if (result) result.textContent = `${blob.size.toLocaleString("fr-FR")} octets reçus.`;
+      } catch {
+        if (result) result.textContent = "Le téléchargement a échoué (service indisponible ou hors ligne).";
+      }
+    });
+  }
+}
 
 // ---------------------------------------------------------------- pages
 
@@ -188,6 +306,23 @@ const data = await LithaLoader.wrap(fetch("/api/data").then((r) => r.json()));`)
       <p>Puis <code>show()</code>, <code>setProgress(n)</code>, <code>finish()</code>,
       <code>fail()</code> et <code>close()</code> sur l'élément.</p>`,
   },
+  telechargement: {
+    title: "Téléchargement",
+    delay: 600,
+    render: () => `
+      <h1>Téléchargement</h1>
+      <p class="lead">Progression réelle avec <code>fetch</code>, <code>ReadableStream</code> et
+      <code>Content-Length</code> ; mode indéterminé quand la taille n'est pas connue.</p>
+      <p>Ces deux boutons font une vraie requête vers un service public (aucune clé, aucune
+      donnée envoyée) : Wikimedia Commons (photo de Julius Schorzman, CC BY-SA 2.0, téléchargée
+      sans être affichée) et JSONPlaceholder.</p>
+      <p class="actions">
+        <button class="button" type="button" data-download="sized">Photo de 400 Ko (progression réelle)</button>
+        <button class="button" type="button" data-download="unsized">Données JSON sans taille (indéterminé)</button>
+      </p>
+      <p id="download-result" class="hint" role="status"></p>
+      ${snippet(DOWNLOAD_SNIPPET)}`,
+  },
   parametres: {
     title: "Paramètres",
     delay: 1500,
@@ -212,9 +347,27 @@ const data = await LithaLoader.wrap(fetch("/api/data").then((r) => r.json()));`)
             <option value="dark">Sombre</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" name="autoClose" /> Fermer automatiquement le loader</label>
+        <label>Fin du chargement
+          <select name="exit">
+            <option value="instant">Instantanée : la page remplace le loader</option>
+            <option value="ready">État « Bon café ☕ » animé</option>
+          </select>
+        </label>
+        <label>Taille de la machine
+          <select name="size"><option value="sm">Petite</option><option value="md">Moyenne</option><option value="lg">Grande</option></select>
+        </label>
+        <label>Fond derrière le loader
+          <select name="backdrop">
+            <option value="none">Aucun (transparent)</option>
+            <option value="dim">Assombri</option>
+            <option value="blur">Flouté</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" name="autoClose" /> Fermer automatiquement le loader (état prêt)</label>
         <label class="check"><input type="checkbox" name="dismissible" /> Autoriser Échap pendant le chargement</label>
-        <label class="check"><input type="checkbox" name="sound" /> Son (déclic, broyage, filet, « ding »)</label>
+        <label class="check"><input type="checkbox" name="rotateMessages" /> Messages humoristiques toutes les 2 s</label>
+        <label class="check"><input type="checkbox" name="sound" /> Son (café qui coule, bulles, « ding »)</label>
+        <label>Volume du son <input type="range" name="volume" min="0" max="1" step="0.1" /></label>
       </form>`,
   },
 };
@@ -223,16 +376,19 @@ const data = await LithaLoader.wrap(fetch("/api/data").then((r) => r.json()));`)
 function bindSettingsForm(): void {
   const form = document.querySelector<HTMLFormElement>("#settings");
   if (!form) return;
-  for (const name of ["drink", "lang", "scheme"] as const) {
+  for (const name of ["drink", "lang", "scheme", "exit", "size", "backdrop"] as const) {
     const select = form.elements.namedItem(name) as HTMLSelectElement;
     select.value = settings[name];
     select.addEventListener("change", () => saveSettings({ [name]: select.value }));
   }
-  for (const name of ["autoClose", "dismissible", "sound"] as const) {
+  for (const name of ["autoClose", "dismissible", "sound", "rotateMessages"] as const) {
     const box = form.elements.namedItem(name) as HTMLInputElement;
     box.checked = settings[name];
     box.addEventListener("change", () => saveSettings({ [name]: box.checked }));
   }
+  const volume = form.elements.namedItem("volume") as HTMLInputElement;
+  volume.value = String(settings.volume);
+  volume.addEventListener("change", () => saveSettings({ volume: Number(volume.value) }));
 }
 
 // ---------------------------------------------------------------- navigation
@@ -278,11 +434,17 @@ async function navigate(name: string): Promise<void> {
     // Une ligne : le loader s'affiche pendant la requête, et rien si elle dure moins de 300 ms.
     const html = await LithaLoader.wrap(fakeRequest(route), loaderOptions(messages));
     if (id !== navigation) return;
+    // Même tâche que la fin de la requête : en sortie instantanée, la fenêtre a déjà disparu,
+    // et la page apparaît en fondu de 120 ms (avant tout affichage du navigateur).
     main.innerHTML = html;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      main.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
+    }
     current = name;
     document.title = `${route.title} — Le Comptoir du Grain`;
     setActive(name);
     if (name === "parametres") bindSettingsForm();
+    if (name === "telechargement") bindDownloads();
     main.focus({ preventScroll: true });
     scrollTo({ top: 0 });
   } catch {
@@ -296,7 +458,8 @@ async function navigate(name: string): Promise<void> {
       () => showNotice(`« ${route.title} » n'a pas pu être chargée. Vous êtes resté sur la page « ${ROUTES[previous]?.title ?? "Accueil"} ».`),
       { once: true },
     );
-    if (!previous) void navigate("accueil");
+    // Première page en échec : repli sur l'accueil, une seule fois (jamais en boucle).
+    if (!previous && name !== "accueil") void navigate("accueil");
   }
 }
 
