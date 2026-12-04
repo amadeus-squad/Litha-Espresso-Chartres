@@ -1,14 +1,8 @@
 // Rôle : script de la démo : petit site de café fictif à routage par hash ; chaque navigation
-// charge la page par une requête simulée, pendant laquelle le loader s'affiche.
+// charge la page par une requête simulée, enveloppée par LithaLoader.wrap() (une ligne).
 // Imports autorisés : src/index.ts uniquement.
 // Exigences : F1–F19 (démonstration), livrable « démo accessible en ligne ».
-import {
-  CSR_MESSAGES,
-  EVENTS,
-  type LithaCoffeeLoaderElement,
-  type LithaDrink,
-  type LithaLang,
-} from "../src/index";
+import { CSR_MESSAGES, EVENTS, LithaLoader, type LithaDrink, type LithaLang, type LithaLoaderOptions } from "../src/index";
 
 // ---------------------------------------------------------------- éléments
 
@@ -18,13 +12,12 @@ const $ = <T extends Element>(selector: string): T => {
   return el;
 };
 
-const loader = $<LithaCoffeeLoaderElement>("#loader");
 const main = $<HTMLElement>("#contenu");
 const notice = $<HTMLParagraphElement>("#notice");
 
-// Les événements du loader vont dans la console, pas à l'écran.
+// Les événements du loader (bubbles et composed) vont dans la console, pas à l'écran.
 for (const type of Object.values(EVENTS)) {
-  loader.addEventListener(type, (event) => console.info(`[litha] ${type}`, (event as CustomEvent).detail ?? ""));
+  document.addEventListener(type, (event) => console.info(`[litha] ${type}`, (event as CustomEvent).detail ?? ""));
 }
 
 // ---------------------------------------------------------------- paramètres
@@ -53,13 +46,18 @@ function loadSettings(): Settings {
 let settings = loadSettings();
 
 function applySettings(): void {
-  loader.drink = settings.drink;
-  loader.setAttribute("lang", settings.lang);
-  loader.autoClose = settings.autoClose;
-  loader.dismissible = settings.dismissible;
-  // Le loader suit color-scheme : on force le clair ou le sombre sur la page et sur l'élément.
-  document.documentElement.style.colorScheme = settings.scheme;
-  loader.style.colorScheme = settings.scheme;
+  // Le loader suit color-scheme : on force le clair ou le sombre sur la page et, par demo.css,
+  // sur l'élément créé par LithaLoader.
+  const root = document.documentElement;
+  root.style.colorScheme = settings.scheme;
+  if (settings.scheme) root.dataset.scheme = settings.scheme;
+  else delete root.dataset.scheme;
+}
+
+/** Options du loader pour une navigation : réglages de la page Paramètres, plus un fait RSE éventuel. */
+function loaderOptions(messages: string[]): LithaLoaderOptions {
+  const { drink, lang, autoClose, dismissible } = settings;
+  return { drink, lang, autoClose, dismissible, messages };
 }
 
 function saveSettings(next: Partial<Settings>): void {
@@ -171,20 +169,19 @@ const ROUTES: Record<string, Route> = {
       global : tout est isolé dans son Shadow DOM.</p>
       <h2>1. Avec npm</h2>
       ${snippet(`npm install ${PACKAGE}`)}
-      ${snippet(`${IMPORT} "${PACKAGE}";
+      ${snippet(`${IMPORT} { LithaLoader } from "${PACKAGE}";
 
-const loader = document.querySelector("litha-coffee-loader");
-loader.show();
-try {
-  await fetch("/api/data");
-  loader.finish();
-} catch {
-  loader.fail();
-}`)}
+// Une ligne : le loader s'affiche pendant la requête (rien si elle dure moins de 300 ms).
+const data = await LithaLoader.wrap(fetch("/api/data").then((r) => r.json()));`)}
+      <p>C'est ce que fait cette démo à chaque changement de page.</p>
       <h2>2. Avec une balise &lt;script&gt; (CDN)</h2>
-      ${snippet(`<script src="${CDN}"></script>`)}
-      <p>La balise est enregistrée dès le chargement ; l'API est aussi disponible sur l'objet
-      global <code>LithaCoffeeLoader</code>.</p>
+      ${snippet(`<script src="${CDN}"></script>
+<script>
+  const { LithaLoader } = LithaCoffeeLoader;
+  LithaLoader.wrap(fetch("/api/data"));
+</script>`)}
+      <p>La balise est enregistrée dès le chargement ; l'API est disponible sur l'objet global
+      <code>LithaCoffeeLoader</code>.</p>
       <h2>3. Avec la balise HTML</h2>
       ${snippet(`<litha-coffee-loader lang="fr" drink="cappuccino" auto-close></litha-coffee-loader>`)}
       <p>Puis <code>show()</code>, <code>setProgress(n)</code>, <code>finish()</code>,
@@ -274,26 +271,25 @@ async function navigate(name: string): Promise<void> {
   notice.hidden = true;
   // Un fait RSE (dans la langue du loader) remplace le message par défaut sur certaines pages.
   const facts = CSR_MESSAGES[settings.lang];
-  loader.messages = route.csr ? [facts[csrIndex++ % facts.length] ?? ""] : [];
-  loader.show();
+  const messages = route.csr ? [facts[csrIndex++ % facts.length] ?? ""] : [];
   try {
-    const html = await fakeRequest(route);
+    // Une ligne : le loader s'affiche pendant la requête, et rien si elle dure moins de 300 ms.
+    const html = await LithaLoader.wrap(fakeRequest(route), loaderOptions(messages));
     if (id !== navigation) return;
     main.innerHTML = html;
     current = name;
     document.title = `${route.title} — Le Comptoir du Grain`;
     setActive(name);
     if (name === "parametres") bindSettingsForm();
-    loader.finish();
     main.focus({ preventScroll: true });
     scrollTo({ top: 0 });
-  } catch (error) {
+  } catch {
     if (id !== navigation) return;
-    loader.fail(error instanceof Error ? undefined : String(error));
-    // L'utilisateur reste sur la page précédente, avec un court avis après la fermeture.
+    // wrap() a affiché l'état erreur. L'utilisateur reste sur la page précédente, avec un
+    // court avis après la fermeture de la fenêtre.
     history.replaceState(null, "", `#/${previous || "accueil"}`);
     setActive(previous);
-    loader.addEventListener(
+    document.addEventListener(
       EVENTS.close,
       () => showNotice(`« ${route.title} » n'a pas pu être chargée. Vous êtes resté sur la page « ${ROUTES[previous]?.title ?? "Accueil"} ».`),
       { once: true },

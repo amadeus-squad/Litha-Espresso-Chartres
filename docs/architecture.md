@@ -40,15 +40,15 @@
 | `core/messages.ts` | Textes par défaut fr/en : message de l'écran LCD et sa version courte, « Loading », « Bon café ☕ » et sous-titre, erreur, « Fermer », READY/ERROR, textes ARIA ; faits RSE exportés (`CSR_MESSAGES`) ; `lcdMessage()` (le premier message personnalisé remplace le défaut) et `lcdShort()`. | F7, F11, F12, F15 |
 | `core/drinks.ts` | Profils des boissons `espresso`, `long`, `cappuccino` : couches et couleurs du verre (pas le timing). Types définis localement. | F16 |
 | `view/element.ts` | Classe `LithaCoffeeLoaderElement` : attributs, propriétés, méthodes, événements, `<dialog>` + `showModal()`, timers, cycle de vie, nettoyage. | F1, F3–F8, F10, F11, F13–F15 |
-| `view/template.ts` | Contenu du Shadow DOM : `<dialog>`, titre, scène, message, région live, bouton « Fermer » ; expose les six `::part()`. | F1, F2, F7, F8, F11 |
+| `view/template.ts` | Contenu du Shadow DOM : `<dialog>`, titre, scène, message, région live (`.live`, `aria-live="polite"`), bouton « Fermer » ; expose les six `::part()`. | F1, F2, F7, F8, F11 |
 | `view/machine.ts` | SVG de la machine et du verre : `viewBox`, `clipPath` statique, café en `translateY`, couches de boisson, vapeur, grains, gouttes. | F2, F16, F19 |
 | `view/styles.ts` | CSS : tokens `--litha-*` (clair/sombre), animations `transform`/`opacity`, fondu, `prefers-reduced-motion`, media queries responsive. | F2, F8, F19 |
 | `view/sound.ts` | Sons courts synthétisés par la Web Audio API ; `AudioContext` créé à l'affichage seulement si `sound` est présent, jamais à l'import. | F18 |
 | `a11y/aria.ts` | `role="progressbar"`, `aria-valuemin`/`aria-valuemax`, `aria-valuenow` et `aria-valuetext` en mode déterminé uniquement, `aria-labelledby`. | F1, F3, F15 |
-| `a11y/live-region.ts` | Annonces `aria-live="polite"` : paliers 25/50/75 % (mode déterminé), état prêt, état erreur. | F3, F7, F11 |
+| `a11y/live-region.ts` | Annonces `aria-live="polite"` : `crossedMilestone()` (plus haut palier franchi, les paliers 25/50/75 % étant passés par la vue depuis `core/constants.ts`) et `announce()` ; la vue annonce les paliers (mode déterminé), l'état prêt et l'état erreur. | F3, F7, F11 |
 | `a11y/motion.ts` | Lecture et suivi de `prefers-reduced-motion: reduce`. | F2 |
 | `loader/loader.ts` | Classe `LithaLoader` : convertit les options camelCase en attributs, `theme` en variables `--litha-*`, relaie les événements vers les callbacks ; crée et retire son élément. | F9, F12, F13, F15–F18 |
-| `loader/shared-window.ts` | Fenêtre partagée par les `wrap()` simultanés : compteur d'opérations, état final, remplacement (`"replaced"`). | F9–F11 |
+| `loader/shared-window.ts` | Fenêtre partagée par les `wrap()` simultanés : compteur d'opérations, état final, remplacement (`"replaced"`). Reçoit de `LithaLoader.wrap()` une fabrique de fenêtre (aucun import de `loader.ts`, donc pas de cycle). | F9–F11 |
 | `types/index.ts` | Types publics : options, attributs, détails d'événements, thème, boissons. | F3–F18 |
 
 ## Règles d'import
@@ -250,6 +250,11 @@ Implémentée dans `loader/shared-window.ts`. Il n'y a **jamais deux fenêtres v
   aucun événement n'est émis, l'état partagé est remis à zéro, les opérations en cours ne
   pilotent plus aucune fenêtre et un `wrap()` suivant en crée une nouvelle.
 - `loader/` ne crée aucun timer : il réagit aux événements de l'élément.
+- **Lien interne vue → loader** : `view/element.ts` exporte un symbole `INTERNAL` (non
+  exporté par `src/index.ts`) qui donne à `loader/` le statut de la machine d'états (pour
+  choisir entre rejoindre, remplacer ou créer), un échec avec une raison quelconque (message
+  par défaut affiché, raison dans `detail.error`) et un avis de retrait du DOM, qui n'est pas
+  un événement DOM.
 - Si toutes les opérations se terminent avant `show-delay`, rien ne s'affiche
   (`litha-close` `{ reason: "early" }`).
 

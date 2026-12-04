@@ -16,20 +16,20 @@
   <body>
     <main>
       <h1>Exemple HTML simple</h1>
-      <p>Un seul <code>&lt;script&gt;</code>, aucun outil de build. Le bouton lance une fausse requête
-        de 3 secondes ; la deuxième échoue pour montrer l'état erreur.</p>
+      <p>Un seul <code>&lt;script&gt;</code>, aucun outil de build, et une ligne par requête :
+        <code>LithaLoader.wrap(promesse)</code>. Le bouton lance une fausse requête de 3 secondes ;
+        la deuxième échoue pour montrer l'état erreur.</p>
       <button type="button" id="load">Charger les données</button>
       <output id="result" aria-live="polite"></output>
     </main>
-
-    <!-- La balise s'utilise directement dans le HTML. -->
-    <litha-coffee-loader id="loader" lang="fr" auto-close></litha-coffee-loader>
 
     <!-- Build local (npm run build). Une fois le paquet publié, le CDN suffit :
          <script src="https://cdn.jsdelivr.net/npm/@brahimelghalawi/litha-coffee-loader/dist/litha-coffee-loader.iife.js"></script> -->
     <script src="../../dist/litha-coffee-loader.iife.js"></script>
     <script>
-      // Fausse requête : réussit, puis échoue une fois sur deux.
+      const { LithaLoader } = LithaCoffeeLoader;
+
+      // Fausse requête de 3 s : réussit, puis échoue une fois sur deux.
       let calls = 0;
       function fakeFetch() {
         calls += 1;
@@ -39,22 +39,20 @@
         );
       }
 
-      const loader = document.getElementById("loader");
       const result = document.getElementById("result");
 
       document.getElementById("load").addEventListener("click", async () => {
-        loader.show();
         try {
-          const data = await fakeFetch();
-          loader.finish();
+          // Une ligne : le loader s'affiche pendant la requête, puis l'état prêt ou erreur.
+          const data = await LithaLoader.wrap(fakeFetch(), { autoClose: true });
           result.textContent = "Données reçues : " + data.cafes + " cafés.";
         } catch (error) {
-          loader.fail();
           result.textContent = "Échec : " + error.message;
         }
       });
 
-      loader.addEventListener("litha-close", (event) => console.info("litha-close", event.detail.reason));
+      // Les événements remontent jusqu'au document (bubbles et composed).
+      document.addEventListener("litha-close", (event) => console.info("litha-close", event.detail.reason));
     </script>
   </body>
 </html>

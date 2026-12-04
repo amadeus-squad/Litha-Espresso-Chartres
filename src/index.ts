@@ -9,6 +9,7 @@ import { LithaCoffeeLoaderElement } from "./view/element";
 export { LithaCoffeeLoaderElement };
 export { CLOSE_REASONS, EVENTS, TAG_NAME } from "./core/constants";
 export { CSR_MESSAGES } from "./core/messages";
+export { LithaLoader } from "./loader/loader";
 export type * from "./types";
 
 if (typeof customElements !== "undefined" && !customElements.get(TAG_NAME)) {

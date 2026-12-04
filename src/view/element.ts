@@ -3,15 +3,11 @@
 // Imports autorisés : core/, a11y/, types/ (et les autres fichiers de view/).
 // Exigences : F1, F3–F8, F10–F15.
 import { setProgressAria } from "../a11y/aria";
+import { announce, crossedMilestone } from "../a11y/live-region";
 import { watchReducedMotion } from "../a11y/motion";
-import {
-  DEFAULTS,
-  FADE_MS,
-  INDETERMINATE_CAP,
-  TAU_MS,
-} from "../core/constants";
+import { DEFAULTS, FADE_MS, INDETERMINATE_CAP, MILESTONES, TAU_MS } from "../core/constants";
 import { getDrink } from "../core/drinks";
-import { getCatalog, lcdMessage, lcdShort } from "../core/messages";
+import { fillingText, getCatalog, lcdMessage, lcdShort } from "../core/messages";
 import {
   displayedLevel,
   finishProgress,
@@ -53,6 +49,19 @@ const toCssVar = (key: string): string => `--litha-${key.replace(/[A-Z]/g, (m) =
 
 type Timer = ReturnType<typeof setTimeout> | undefined;
 
+/**
+ * Accès réservé à loader/ (le symbole n'est pas exporté par le paquet) : statut de la machine
+ * d'états, échec avec une raison quelconque (wrap() affiche le message par défaut et transmet
+ * la raison dans detail.error) et avis de retrait du DOM (aucun événement DOM n'est émis).
+ */
+export const INTERNAL: unique symbol = Symbol("litha-internal");
+
+export interface LoaderLink {
+  status(): string;
+  failWith(error: unknown): void;
+  onDetach: (() => void) | null;
+}
+
 export class LithaCoffeeLoaderElement extends BaseElement {
   static get observedAttributes(): string[] {
     return [
@@ -89,10 +98,23 @@ export class LithaCoffeeLoaderElement extends BaseElement {
   private readonly subtitleEl: HTMLElement;
   private readonly errorEl: HTMLElement;
   private readonly button: HTMLButtonElement;
+  private readonly liveEl: HTMLElement;
+
+  /** Voir INTERNAL. */
+  readonly [INTERNAL]: LoaderLink = {
+    status: () => this.state.status,
+    failWith: (error) => {
+      this.errorText = null;
+      this.dispatch({ type: "fail", error });
+    },
+    onDetach: null,
+  };
 
   private state: SchedulerState = initialSchedulerState();
   private progressState: ProgressState = startProgress("determinate", 0);
   private lastLevel = 0;
+  /** Dernier palier annoncé (25, 50, 75) dans ce chargement. */
+  private milestone = 0;
   private message: string | null = null;
   /** Contenu de l'écran LCD pendant le chargement. */
   private lcdMode: "pct" | "msg" | "short" = "pct";
@@ -137,6 +159,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.subtitleEl = $(".rs");
     this.errorEl = $(".err");
     this.button = $(".close");
+    this.liveEl = $(".live");
   }
 
   // ---------------------------------------------------------------- propriétés
@@ -305,6 +328,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.dialog.dataset.state = "closed";
     this.button.hidden = true;
     this.reflectOpen(false);
+    this[INTERNAL].onDetach?.();
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, value: string | null): void {
@@ -319,6 +343,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
         return;
       case "lang":
         this.applyTexts();
+        this.setAria(this.lastLevel);
         return;
       case "drink":
         this.layersEl.innerHTML = drinkLayersSvg(getDrink(value));
@@ -411,7 +436,9 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     delete this.dialog.dataset.final;
     this.svg.classList.remove("smooth");
     this.setLevelTransforms(0);
-    setProgressAria(this.scene, this.progressState.determinate, 0);
+    this.milestone = 0;
+    this.liveEl.textContent = "";
+    this.setAria(0);
   }
 
   private render(): void {
@@ -443,6 +470,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
           d.dataset.state = "ready";
           d.dataset.final = "ready";
           this.pctEl.textContent = c.lcdReady;
+          announce(this.liveEl, c.readyAnnouncement);
           this.showCloseButton();
         }, this.reduced ? FILL_MS_REDUCED : FILL_MS);
         return;
@@ -453,6 +481,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
         d.dataset.final = "error";
         this.errorEl.textContent = this.errorText ?? c.error;
         this.pctEl.textContent = c.lcdError;
+        announce(this.liveEl, this.errorEl.textContent);
         this.showCloseButton();
         return;
       case "closing":
@@ -489,12 +518,25 @@ export class LithaCoffeeLoaderElement extends BaseElement {
     this.lastLevel = level;
     this.svg.classList.toggle("smooth", smooth);
     this.setLevelTransforms(level);
-    const exact = this.progressState.determinate || this.progressState.finished;
-    setProgressAria(this.scene, this.progressState.determinate, level);
+    const { determinate, finished } = this.progressState;
+    const exact = determinate || finished;
+    this.setAria(level);
+    // Paliers 25 / 50 / 75 % en mode déterminé seulement, une fois chacun ; l'état prêt a sa propre annonce.
+    const m = determinate && !finished && level < 100 ? crossedMilestone(MILESTONES, this.milestone, level) : 0;
+    if (m > 0) {
+      this.milestone = m;
+      announce(this.liveEl, fillingText(this.currentLang(), m));
+    }
     if (Math.floor(prev) !== Math.floor(level)) this.showPercent();
     if (shouldEmitProgress(prev, level, exact)) {
       this.emit("litha-progress", { progress: exact ? level : Math.floor(level) });
     }
+  }
+
+  /** aria-valuenow et aria-valuetext (« Remplissage : 60 % ») en mode déterminé uniquement. */
+  private setAria(level: number): void {
+    const determinate = this.progressState.determinate;
+    setProgressAria(this.scene, determinate, level, determinate ? fillingText(this.currentLang(), level) : "");
   }
 
   private readonly frame = (): void => {

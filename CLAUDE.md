@@ -95,7 +95,8 @@ Deux API sont proposées, l'une au-dessus de l'autre :
 | `sound`          | booléen (F18, son Web Audio)                    | absent   |
 
 - **Méthodes** (élément et `LithaLoader`) : `show()`, `setProgress(n)`, `finish()`,
-  `fail(message?)`, `close()`.
+  `fail(message?)`, `close()`. `LithaLoader` ajoute `destroy()` (retire l'élément et ses
+  listeners, sans événement) ; il ne touche au DOM qu'au premier `show()`.
 - **Événements DOM** : `litha-show`, `litha-progress`, `litha-ready`, `litha-error`,
   `litha-cancel`, `litha-close`. `detail` : `{ progress }` pour `litha-progress`,
   `{ error }` pour `litha-error`, `{ reason }` pour `litha-close` ; les autres événements

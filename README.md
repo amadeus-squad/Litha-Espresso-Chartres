@@ -2,6 +2,18 @@
 
 Loader web en forme de machine à café Litha Espresso qui remplit un verre de café dans une fenêtre modale pendant vos chargements.
 
+**En une ligne**, autour de n'importe quelle requête :
+
+```js
+import { LithaLoader } from "@brahimelghalawi/litha-coffee-loader";
+
+const data = await LithaLoader.wrap(fetch("/api/data").then((r) => r.json()));
+```
+
+La fenêtre s'affiche pendant la requête (rien si elle dure moins de 300 ms), passe à
+« Bon café ☕ » ou à l'état erreur, puis se ferme. La promesse renvoie le résultat de la
+requête, ou son erreur.
+
 > README complet (GIF, tableau des options, exemples React, Vue et Angular) : à venir. Cette
 > section décrit déjà comment intégrer le loader.
 
@@ -18,26 +30,31 @@ npm install @brahimelghalawi/litha-coffee-loader
 ```
 
 ```js
-import "@brahimelghalawi/litha-coffee-loader";
+import { LithaLoader } from "@brahimelghalawi/litha-coffee-loader";
 
-const loader = document.querySelector("litha-coffee-loader");
-loader.show();
 try {
-  await fetch("/api/data");
-  loader.finish();
-} catch {
-  loader.fail();
+  const data = await LithaLoader.wrap(fetch("/api/data").then((r) => r.json()), { autoClose: true });
+} catch (error) {
+  // L'état erreur s'est affiché ; l'erreur de la requête est propagée.
 }
 ```
+
+Plusieurs `wrap()` simultanés partagent une seule fenêtre. Pour piloter la progression
+vous-même : `new LithaLoader(options)`, puis `show()`, `setProgress(n)`, `finish()` ou
+`fail()`.
 
 ### 2. Avec une balise `<script>` (CDN)
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@brahimelghalawi/litha-coffee-loader/dist/litha-coffee-loader.iife.js"></script>
+<script>
+  const { LithaLoader } = LithaCoffeeLoader;
+  LithaLoader.wrap(fetch("/api/data"));
+</script>
 ```
 
-La balise `<litha-coffee-loader>` est enregistrée dès le chargement. L'API est aussi disponible
-sur l'objet global `LithaCoffeeLoader`. Exemple complet, sans outil de build :
+La balise `<litha-coffee-loader>` est enregistrée dès le chargement. L'API est disponible sur
+l'objet global `LithaCoffeeLoader`. Exemple complet, sans outil de build :
 [`examples/plain-html/index.html`](examples/plain-html/index.html).
 
 ### 3. Avec la balise HTML

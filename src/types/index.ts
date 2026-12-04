@@ -60,3 +60,43 @@ export interface LithaEventMap {
   "litha-cancel": CustomEvent<null>;
   "litha-close": CustomEvent<LithaCloseDetail>;
 }
+
+/** Options de `new LithaLoader(options)` et de `LithaLoader.wrap(promise, options)`. */
+export interface LithaLoaderOptions {
+  /** Attribut `mode` (défaut `"auto"`). */
+  mode?: LithaMode;
+  /** Attribut `show-delay`, en ms (défaut 300). */
+  showDelay?: number;
+  /** Attribut `min-duration`, en ms (défaut 1000). */
+  minDuration?: number;
+  /** Attribut `ready-duration`, en ms (défaut 1600). */
+  readyDuration?: number;
+  /** Attribut `auto-close` (défaut `false`). */
+  autoClose?: boolean;
+  /** Attribut `dismissible` (défaut `false`). */
+  dismissible?: boolean;
+  /** Attribut `lang` (défaut `"fr"`). */
+  lang?: LithaLang;
+  /** Attribut `drink` (défaut `"espresso"`). */
+  drink?: LithaDrink;
+  /** Attribut `sound` (défaut `false`). */
+  sound?: boolean;
+  /** Converti en variables `--litha-*` sur l'élément. */
+  theme?: LithaTheme;
+  /** Le premier message remplace le message par défaut de l'écran LCD. */
+  messages?: readonly string[];
+  /** `false` retire le message par défaut (défaut `true`). */
+  defaultMessages?: boolean;
+  /** Pour `wrap()`, propre à chaque appel : la promesse se règle après la fermeture (défaut `false`). */
+  waitForClose?: boolean;
+  /** Appelé avec `litha-show`. */
+  onShow?: () => void;
+  /** Appelé avec `litha-ready`. */
+  onReady?: () => void;
+  /** Appelé avec `litha-error`, avec `detail.error`. */
+  onError?: (error: unknown) => void;
+  /** Appelé avec `litha-cancel`. */
+  onCancel?: () => void;
+  /** Appelé avec `litha-close`, avec `detail.reason`. */
+  onClose?: (reason: LithaCloseReason) => void;
+}

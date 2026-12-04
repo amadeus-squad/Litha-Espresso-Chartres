@@ -114,8 +114,18 @@ alors la même fenêtre.
 new LithaLoader(options?: LithaLoaderOptions)
 ```
 
-Méthodes : `show()`, `setProgress(n)`, `finish()`, `fail(message?)`, `close()` (mêmes règles
-que l'élément). Statique : `LithaLoader.wrap(promise, options?)`.
+- La construction ne touche pas au DOM (compatible SSR). L'élément est créé et ajouté à
+  `document.body` au premier `show()`, avec les options converties en attributs et en
+  propriétés ; une option absente laisse la valeur par défaut.
+- Après `litha-close` (raison autre que `"replaced"`), l'élément est retiré ; le `show()`
+  suivant en crée un nouveau. Il en va de même si un tiers retire l'élément du DOM.
+- Sans DOM (rendu serveur), toutes les méthodes sont sans effet.
+
+| Méthode | Description |
+|---|---|
+| `show()`, `setProgress(n)`, `finish()`, `fail(message?)`, `close()` | Mêmes règles que les méthodes de l'élément. Avant le premier `show()`, les quatre dernières sont sans effet. |
+| `destroy()` | Retire l'élément et tous les listeners ajoutés par `LithaLoader`, sans émettre d'événement (comme tout retrait du DOM) ; les timers de l'élément sont nettoyés. Un `show()` ultérieur crée un nouvel élément. |
+| `LithaLoader.wrap(operation, options?)` | Statique, voir ci-dessous. |
 
 ### Options
 
@@ -145,8 +155,11 @@ Les callbacks sont appelés **en plus** des événements DOM, et non à leur pla
 ### `LithaLoader.wrap(promise, options?)`
 
 ```ts
-LithaLoader.wrap<T>(promise: Promise<T>, options?: LithaLoaderOptions): Promise<T>
+LithaLoader.wrap<T>(operation: PromiseLike<T> | T, options?: LithaLoaderOptions): Promise<T>
 ```
+
+Une valeur qui n'est pas une promesse est traitée comme une opération déjà terminée (rien ne
+s'affiche). Sans DOM (rendu serveur), `wrap()` renvoie l'opération sans rien afficher.
 
 - Affiche le loader autour d'une opération asynchrone. Résolue → `finish()` ; rejetée →
   `fail()` (événement `litha-error`).
@@ -160,8 +173,9 @@ LithaLoader.wrap<T>(promise: Promise<T>, options?: LithaLoaderOptions): Promise<
 - Les options du **premier** `wrap()` d'un chargement s'appliquent ; celles des appels
   suivants sont ignorées, sauf `waitForClose`, propre à chaque appel.
 - Chaque promesse retournée se règle avec **son propre** résultat ou **sa propre** erreur.
-- L'état erreur de `wrap()` affiche le message d'erreur par défaut ; la raison du rejet est
-  transmise dans `detail.error` et à `onError`.
+- L'état erreur de `wrap()` affiche le message d'erreur par défaut, même si la raison du
+  rejet est un texte (souvent technique) ; la raison est transmise dans `detail.error` et à
+  `onError`.
 - `wrap()` pendant l'état final ou la fermeture : remplacement, comme `show()`
   (`litha-close` avec `reason: "replaced"`, puis nouveau chargement sans `show-delay`).
 - Si l'élément est retiré du DOM, aucun événement n'est émis ; les promesses avec
@@ -193,6 +207,21 @@ Repris du cahier des charges §5.4 :
   aucun événement émis ; les promesses de `wrap()` avec `waitForClose: true` se règlent dès
   que leur opération est terminée.
 - Chaque chargement affiché émet exactement un `litha-show` et un `litha-close`.
+
+## Accessibilité
+
+- Fenêtre modale native (`<dialog>` ouvert avec `showModal()`), nommée par son titre et
+  décrite par le message de l'écran LCD (exposé une seule fois, jamais annoncé).
+- `role="progressbar"` : `aria-valuenow` et `aria-valuetext` (« Remplissage : 60 % »,
+  « Filling: 60% ») **en mode déterminé uniquement** ; retirés en mode indéterminé et en
+  mode `auto` avant le premier `setProgress()`.
+- Annonces `aria-live="polite"` : paliers 25, 50 et 75 % en mode déterminé (une fois chacun
+  par chargement ; un saut n'annonce que le plus haut palier franchi), état prêt
+  (« Bon café » / « Enjoy your coffee ») et état erreur (message affiché). Aucune annonce
+  pendant le remplissage indéterminé.
+- Échap bloqué pendant le chargement, sauf avec `dismissible` ; autorisé à l'état final.
+  Sans `auto-close`, le bouton « Fermer » (au moins 44 × 44 px) reçoit le focus à l'état final.
+- `prefers-reduced-motion` et thème sombre : voir `docs/design.md`.
 
 ## Personnalisation
 

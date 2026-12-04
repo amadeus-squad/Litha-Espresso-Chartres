@@ -3,10 +3,17 @@
 // Imports autorisés : types/ en type-only uniquement.
 // Exigences : F1, F3, F15 (accessibilité, CLAUDE.md §7).
 
-// Version minimale (étape 5) ; aria-valuetext et la région live arrivent à l'étape 6.
-
-/** aria-valuenow uniquement en mode déterminé ; retiré sinon. */
-export function setProgressAria(el: Element, determinate: boolean, value: number): void {
-  if (determinate) el.setAttribute("aria-valuenow", String(Math.round(value)));
-  else el.removeAttribute("aria-valuenow");
+/**
+ * Mode déterminé : aria-valuenow (entier) et aria-valuetext (texte localisé, fourni par la
+ * vue). Mode indéterminé : les deux sont retirés, comme le demande ARIA pour une
+ * progressbar dont la valeur est inconnue.
+ */
+export function setProgressAria(el: Element, determinate: boolean, value: number, valueText: string): void {
+  if (determinate) {
+    el.setAttribute("aria-valuenow", String(Math.round(value)));
+    el.setAttribute("aria-valuetext", valueText);
+  } else {
+    el.removeAttribute("aria-valuenow");
+    el.removeAttribute("aria-valuetext");
+  }
 }
