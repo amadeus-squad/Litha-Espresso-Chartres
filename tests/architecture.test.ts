@@ -141,8 +141,24 @@ describe("règles d'import entre couches (CLAUDE.md §2 et §9)", () => {
 
   it("aucun fichier de src/ n'importe de paquet externe (zéro dépendance d'exécution)", () => {
     const violations = listFiles(SRC, [".ts"])
+      .filter((file) => !file.startsWith(join(SRC, "adapters")))
       .flatMap(importsOf)
       .filter((ref) => !ref.specifier.startsWith("."))
+      .map((ref) => `${ref.file} → ${ref.specifier}`);
+    expect(violations).toEqual([]);
+  });
+
+  it("adapters/ n'importe que son framework (peerDependency facultative) et le paquet par son nom", () => {
+    const allowed: Record<string, string[]> = {
+      "react.ts": ["react"],
+      "vue.ts": ["vue"],
+      "angular.ts": ["@angular/core"],
+    };
+    const files = listFiles(join(SRC, "adapters"), [".ts"]);
+    expect(files.map((f) => f.split(sep).pop()).sort()).toEqual(Object.keys(allowed).sort());
+    const violations = files
+      .flatMap(importsOf)
+      .filter((ref) => ![...(allowed[ref.file.split(sep).pop()!] ?? []), "@brahimelghalawi/litha-coffee-loader"].includes(ref.specifier))
       .map((ref) => `${ref.file} → ${ref.specifier}`);
     expect(violations).toEqual([]);
   });
@@ -164,5 +180,15 @@ describe("package.json", () => {
       dependencies?: Record<string, string>;
     };
     expect(Object.keys(pkg.dependencies ?? {})).toEqual([]);
+  });
+
+  it("frameworks en peerDependencies facultatives uniquement", () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
+      peerDependencies?: Record<string, string>;
+      peerDependenciesMeta?: Record<string, { optional?: boolean }>;
+    };
+    for (const name of Object.keys(pkg.peerDependencies ?? {})) {
+      expect(pkg.peerDependenciesMeta?.[name]?.optional, name).toBe(true);
+    }
   });
 });

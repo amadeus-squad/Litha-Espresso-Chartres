@@ -11,7 +11,8 @@
     "noEmit": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "@brahimelghalawi/litha-coffee-loader": ["./src/index.ts"] }
   },
-  "include": ["src", "tests", "demo", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "tests", "demo", "e2e", "vite.config.ts", "vite.adapters.config.ts", "vite.demo.config.ts", "vitest.config.ts", "playwright.config.ts"]
 }

@@ -36,6 +36,8 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
+    "CREDITS.md",
     "LICENSE"
   ],
   "exports": {
@@ -43,6 +45,19 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/litha-coffee-loader.js"
     },
+    "./react": {
+      "types": "./dist/adapters/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./vue": {
+      "types": "./dist/adapters/vue.d.ts",
+      "import": "./dist/vue.js"
+    },
+    "./angular": {
+      "types": "./dist/adapters/angular.d.ts",
+      "import": "./dist/angular.js"
+    },
+    "./iife": "./dist/litha-coffee-loader.iife.js",
     "./package.json": "./package.json"
   },
   "module": "./dist/litha-coffee-loader.js",
@@ -51,20 +66,52 @@
   "jsdelivr": "./dist/litha-coffee-loader.iife.js",
   "sideEffects": [
     "./dist/litha-coffee-loader.js",
-    "./dist/litha-coffee-loader.iife.js"
+    "./dist/litha-coffee-loader.iife.js",
+    "./src/index.ts"
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build -c vite.adapters.config.ts && tsc -p tsconfig.build.json",
     "test": "vitest run",
     "size": "node scripts/size.mjs",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "build:demo": "vite build -c vite.demo.config.ts",
+    "preview:demo": "vite preview -c vite.demo.config.ts",
+    "test:e2e": "playwright test",
+    "size-limit": "size-limit"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "vue": ">=3.3",
+    "@angular/core": ">=16"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "@angular/core": {
+      "optional": true
+    }
   },
   "devDependencies": {
+    "@angular/core": "22.3.2",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@size-limit/preset-small-lib": "14.3.0",
     "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "happy-dom": "21.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rxjs": "7.8.2",
+    "size-limit": "14.3.0",
     "typescript": "7.0.2",
     "vite": "8.4.1",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "vue": "3.5.47"
   }
 }
