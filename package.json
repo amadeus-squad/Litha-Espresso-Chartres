@@ -78,12 +78,13 @@
     "build:demo": "vite build -c vite.demo.config.ts",
     "preview:demo": "vite preview -c vite.demo.config.ts",
     "test:e2e": "playwright test",
-    "size-limit": "size-limit"
+    "size-limit": "size-limit",
+    "test:coverage": "vitest run --coverage"
   },
   "peerDependencies": {
+    "@angular/core": ">=16",
     "react": ">=18",
-    "vue": ">=3.3",
-    "@angular/core": ">=16"
+    "vue": ">=3.3"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -104,6 +105,7 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "happy-dom": "21.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",

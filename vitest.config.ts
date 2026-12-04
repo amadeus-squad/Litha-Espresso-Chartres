@@ -9,8 +9,16 @@ const alias = { "@brahimelghalawi/litha-coffee-loader": fileURLToPath(new URL(".
 export default defineConfig({
   resolve: { alias },
   test: {
+    // Couverture (npm run test:coverage) : sources de la bibliothèque, hors déclarations de types.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.ts"],
+      exclude: ["src/types/**"],
+      reporter: ["text", "text-summary"],
+    },
     projects: [
       {
+        extends: true,
         test: {
           name: "dom",
           environment: "happy-dom",
@@ -18,6 +26,7 @@ export default defineConfig({
         },
       },
       {
+        extends: true,
         test: {
           name: "node",
           environment: "node",

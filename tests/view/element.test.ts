@@ -483,3 +483,95 @@ describe("retrait du DOM", () => {
     expect(types()).toEqual(["litha-show"]);
   });
 });
+
+describe("cycle de vie : ordre des événements, hide(), nettoyage complet", () => {
+  it("ordre complet : litha-show, litha-progress…, litha-ready, litha-close, une fois chacun", () => {
+    el.setAttribute("mode", "determinate");
+    el.setAttribute("auto-close", "");
+    el.show();
+    vi.advanceTimersByTime(300);
+    el.setProgress(30);
+    el.setProgress(70);
+    el.setProgress(100);
+    vi.advanceTimersByTime(5000);
+    const all = log.map((e) => e.type);
+    const compact = all.filter((t, i) => t !== all[i - 1]);
+    expect(compact).toEqual(["litha-show", "litha-progress", "litha-ready", "litha-close"]);
+    expect(details("litha-progress")).toEqual([{ progress: 30 }, { progress: 70 }, { progress: 100 }]);
+    expect(details("litha-close")).toEqual([{ reason: "auto" }]);
+  });
+
+  it("show() deux fois : un seul chargement, un seul litha-show", () => {
+    el.show();
+    vi.advanceTimersByTime(100);
+    el.show();
+    vi.advanceTimersByTime(300);
+    el.show();
+    expect(types()).toEqual(["litha-show"]);
+  });
+
+  it("hide() pendant le chargement : fondu immédiat, sans état prêt ni erreur", () => {
+    el.show();
+    vi.advanceTimersByTime(300);
+    el.hide();
+    expect(dialog().dataset.state).toBe("closing");
+    vi.advanceTimersByTime(300);
+    expect(types()).toEqual(["litha-show", "litha-close"]);
+    expect(details("litha-close")).toEqual([{ reason: "api" }]);
+    expect(dialog().open).toBe(false);
+  });
+
+  it.each(["pending", "brewing", "finishing", "ready"] as const)(
+    "retrait pendant %s : aucun timer, aucun requestAnimationFrame, aucun listener sur document ou window",
+    (phase) => {
+      el.remove();
+      const frames = new Set<number>();
+      const raf = window.requestAnimationFrame.bind(window);
+      const caf = window.cancelAnimationFrame.bind(window);
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+        const id: number = raf((t) => {
+          frames.delete(id);
+          cb(t);
+        });
+        frames.add(id);
+        return id;
+      });
+      vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+        frames.delete(id);
+        caf(id);
+      });
+      const listeners = new Map<string, number>();
+      for (const target of [document, window] as EventTarget[]) {
+        const add = target.addEventListener.bind(target);
+        const remove = target.removeEventListener.bind(target);
+        const key = (type: string, fn: unknown) => `${target === document ? "document" : "window"}:${type}:${String(fn).length}`;
+        vi.spyOn(target, "addEventListener").mockImplementation((type, fn, opts) => {
+          listeners.set(key(type, fn), (listeners.get(key(type, fn)) ?? 0) + 1);
+          add(type, fn, opts);
+        });
+        vi.spyOn(target, "removeEventListener").mockImplementation((type, fn, opts) => {
+          listeners.set(key(type, fn), (listeners.get(key(type, fn)) ?? 0) - 1);
+          remove(type, fn, opts);
+        });
+      }
+      el = create({ mode: "indeterminate" });
+      el.show();
+      if (phase !== "pending") vi.advanceTimersByTime(300);
+      if (phase === "brewing") {
+        vi.advanceTimersByTime(500);
+        expect(frames.size, "la courbe indéterminée utilise requestAnimationFrame").toBeGreaterThan(0);
+      }
+      if (phase === "finishing") el.finish();
+      if (phase === "ready") {
+        el.finish();
+        vi.advanceTimersByTime(400);
+      }
+      expect([...listeners.values()].some((n) => n > 0), "le composant écoute document pendant qu'il est connecté").toBe(true);
+      el.remove();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(frames.size).toBe(0);
+      expect([...listeners.entries()].filter(([, n]) => n !== 0)).toEqual([]);
+      vi.restoreAllMocks();
+    },
+  );
+});

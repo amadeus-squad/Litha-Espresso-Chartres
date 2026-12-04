@@ -283,17 +283,51 @@ Implémentée dans `loader/shared-window.ts`. Il n'y a **jamais deux fenêtres v
 
 ## Tests
 
+**Choix : Vitest + happy-dom.** Vitest partage la configuration de Vite (mêmes alias, même
+TypeScript, aucun outil de plus). happy-dom implémente `<dialog>`, `showModal()`, le Shadow DOM
+et les éléments personnalisés ; jsdom est exclu, car il n'implémente pas
+`HTMLDialogElement.showModal()`.
+
 | Projet Vitest | Environnement | Fichiers |
 |---|---|---|
 | `dom` | happy-dom | `tests/view/`, `tests/loader/`, `tests/a11y/`, `tests/adapters/` |
 | `node` | node (sans DOM) | `tests/core/`, `tests/ssr.test.ts`, `tests/architecture.test.ts` |
 
-jsdom est exclu (pas de `HTMLDialogElement.showModal()`). Le comportement natif du
-`<dialog>` (page inerte, focus, Échap) se vérifie à la main sur la démo, dans Chrome,
-Firefox et Safari.
+Les deux projets héritent de la configuration racine (`extends: true`) : l'alias
+`@brahimelghalawi/litha-coffee-loader` → `src/index.ts` fait tester les adaptateurs sur les
+sources, sans dépendre de `dist/`.
+
+- **Temps injecté** : `core/` (progression, machine d'états) se teste sans aucun timer, en
+  passant l'instant à chaque appel (`reduce(state, action, now, config)`), y compris les
+  durées nulles.
+- **Faux timers** : la vue se teste avec `vi.useFakeTimers()` (`setTimeout`, `setInterval`,
+  `performance`, `requestAnimationFrame`, `Date`). Le nettoyage est vérifié à chaque retrait du
+  DOM : `vi.getTimerCount() === 0`, aucune image `requestAnimationFrame` en attente et aucun
+  écouteur restant sur `document` ou `window` (espions sur `add`/`removeEventListener`).
+- **Couverture** : `npm run test:coverage` (v8, `src/` hors `src/types/`). Au 4 décembre 2026 :
+  97,7 % des lignes, 95,4 % des instructions, 85,9 % des branches, 94,1 % des fonctions.
+- **Limites de happy-dom** : il ne déplace pas le focus dans le `<dialog>` et ne rend pas la
+  page inerte. Le placement et la restauration du focus et l'inertie sont donc vérifiés par
+  Playwright dans Chromium (`e2e/a11y.spec.ts`), et à la main dans Firefox et Safari.
 
 Playwright (`npm run test:e2e`, `e2e/`), sur la démo construite et servie par `vite preview`
 (Chromium) : écart entre l'arrivée de la page et le retrait du loader (≤ 16 ms, même image),
 absence d'affichage sous `show-delay`, disparition immédiate à 100 %, mouvements réduits
 (ni filet ni vapeur, aucune animation, pourcentage en texte), axe-core (WCAG 2.1 A/AA) avec
 la fenêtre ouverte, page inerte et focus restauré.
+
+Intégration continue (`.github/workflows/ci.yml`) : à chaque push et pull request, `npm ci`,
+vérification des types, `npm run build`, `npm test` et `npm run size`.
+
+## Exemples et typage des frameworks
+
+- `examples/` (hors paquet npm : absent du champ `files`) : projets Vite minimaux React 18
+  (`ref`), React 19, Vue 3, Angular (JIT, plus `npm run check` en AOT avec `strictTemplates`) et
+  Svelte 5, en plus de `plain-html/`. Ils dépendent du dépôt local (`file:../..`) tant que le
+  paquet n'est pas publié.
+- **Typage** : `dist/index.d.ts` déclare les balises dans `HTMLElementTagNameMap` et leurs
+  événements dans `HTMLElementEventMap` (Angular, `document.createElement`, `querySelector`).
+  Les types JSX (`React.JSX.IntrinsicElements`) sont dans les déclarations de `/react` : un
+  projet React les active par `import type {} from "@brahimelghalawi/litha-coffee-loader/react"`.
+  Les mettre dans l'entrée principale casserait la vérification des types des projets sans
+  React (augmentation d'un module `react` introuvable).

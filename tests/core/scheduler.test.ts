@@ -483,3 +483,54 @@ describe("sortie instantanée (instant) : disparition sans état prêt ni min-du
     expectInvariant(simulate(INSTANT, [[0, show], [400, finish], [500, show], [900, finish]]).log);
   });
 });
+
+describe("durées nulles (0 ms acceptés)", () => {
+  const ZERO = { ...AUTO, minDuration: 0, readyDuration: 0 };
+
+  it("min-duration et ready-duration à 0 : fermeture dès finish(), litha-close à la fin du fondu", () => {
+    const { log } = simulate(ZERO, [[0, show], [500, finish]]);
+    expect(log.map((e) => [e.t, e.type])).toEqual([
+      [300, "litha-show"],
+      [500, "litha-ready"],
+      [750, "litha-close"],
+    ]);
+    expect(log[2]?.detail).toEqual({ reason: "auto" });
+  });
+
+  it("ready-duration à 0 seul : min-duration reste respectée (fermeture à 1300 ms)", () => {
+    const { log } = simulate({ ...AUTO, readyDuration: 0 }, [[0, show], [400, finish]]);
+    expect(log.map((e) => [e.t, e.type])).toEqual([
+      [300, "litha-show"],
+      [400, "litha-ready"],
+      [1550, "litha-close"],
+    ]);
+  });
+
+  it("min-duration à 0 seul : ready-duration reste respectée (fermeture à 2100 ms)", () => {
+    const { log } = simulate({ ...AUTO, minDuration: 0 }, [[0, show], [500, finish]]);
+    expect(log.map((e) => [e.t, e.type])).toEqual([
+      [300, "litha-show"],
+      [500, "litha-ready"],
+      [2350, "litha-close"],
+    ]);
+  });
+
+  it("show-delay à 0 : litha-show tout de suite", () => {
+    const { log } = simulate({ ...ZERO, showDelay: 0 }, [[0, show], [100, finish]]);
+    expect(log.map((e) => [e.t, e.type])).toEqual([
+      [0, "litha-show"],
+      [100, "litha-ready"],
+      [350, "litha-close"],
+    ]);
+  });
+
+  it("sans auto-close, des durées à 0 ne ferment pas la fenêtre", () => {
+    const { log, state } = simulate({ ...BASE, minDuration: 0, readyDuration: 0 }, [[0, show], [500, finish]], 10_000);
+    expect(log.map((e) => e.type)).toEqual(["litha-show", "litha-ready"]);
+    expect(state.status).toBe("ready");
+  });
+
+  it("invariant respecté", () => {
+    expectInvariant(simulate(ZERO, [[0, show], [400, finish], [500, show], [900, fail("x")]]).log);
+  });
+});
