@@ -49,97 +49,97 @@ export class LithaLoader {
   static wrap<T>(operation: PromiseLike<T> | T, options: LithaLoaderOptions = {}): Promise<T> {
     return wrapShared(operation, options, (first, hooks) => {
       const loader = new LithaLoader(first);
-      loader.hooks = hooks;
+      loader.#hooks = hooks;
       return {
-        status: () => loader.el?.[INTERNAL].status() ?? "closed",
+        status: () => loader.#el?.[INTERNAL].status() ?? "closed",
         show: () => loader.show(),
         finish: () => loader.finish(),
-        failWith: (error) => loader.el?.[INTERNAL].failWith(error),
-        replace: (next, nextHooks) => loader.replace(next, nextHooks),
+        failWith: (error) => loader.#el?.[INTERNAL].failWith(error),
+        replace: (next, nextHooks) => loader.#replace(next, nextHooks),
       };
     });
   }
 
-  private options: LithaLoaderOptions;
-  private el: LithaCoffeeLoaderElement | null = null;
+  #options: LithaLoaderOptions;
+  #el: LithaCoffeeLoaderElement | null = null;
   /** Avis de la fenêtre partagée (wrap) ; null pour un LithaLoader créé par l'utilisateur. */
-  private hooks: WindowHooks | null = null;
+  #hooks: WindowHooks | null = null;
   /** Options et avis du chargement qui remplace le courant, pris en compte à son litha-close "replaced". */
-  private next: [LithaLoaderOptions, WindowHooks] | null = null;
+  #next: [LithaLoaderOptions, WindowHooks] | null = null;
 
   constructor(options: LithaLoaderOptions = {}) {
-    this.options = { ...options };
+    this.#options = { ...options };
   }
 
   show(): void {
-    this.element()?.show();
+    this.#element()?.show();
   }
 
   setProgress(value: number): void {
-    this.el?.setProgress(value);
+    this.#el?.setProgress(value);
   }
 
   finish(): void {
-    this.el?.finish();
+    this.#el?.finish();
   }
 
   fail(message?: string): void {
-    this.el?.fail(message);
+    this.#el?.fail(message);
   }
 
   close(): void {
-    this.el?.close();
+    this.#el?.close();
   }
 
   /** Retire l'élément et tous les listeners ajoutés, sans événement. Un show() ultérieur en recrée un. */
   destroy(): void {
-    this.detach();
+    this.#detach();
   }
 
   /** L'élément, créé à la demande (navigateur seulement). */
-  private element(): LithaCoffeeLoaderElement | null {
-    if (this.el) return this.el;
+  #element(): LithaCoffeeLoaderElement | null {
+    if (this.#el) return this.#el;
     if (typeof document === "undefined") return null;
     const el = document.createElement(TAG_NAME) as LithaCoffeeLoaderElement;
-    this.el = el;
-    applyOptions(el, this.options);
-    for (const type of Object.values(EVENTS)) el.addEventListener(type, this.onEvent);
+    this.#el = el;
+    applyOptions(el, this.#options);
+    for (const type of Object.values(EVENTS)) el.addEventListener(type, this.#onEvent);
     el[INTERNAL].onDetach = () => {
       // Retrait par un tiers : aucun événement ; le prochain show() crée un nouvel élément.
-      if (this.el !== el) return;
-      this.release(el);
-      this.hooks?.onDetach();
+      if (this.#el !== el) return;
+      this.#release(el);
+      this.#hooks?.onDetach();
     };
     (document.body ?? document.documentElement).append(el);
     return el;
   }
 
-  private release(el: LithaCoffeeLoaderElement): void {
-    this.el = null;
+  #release(el: LithaCoffeeLoaderElement): void {
+    this.#el = null;
     el[INTERNAL].onDetach = null;
-    for (const type of Object.values(EVENTS)) el.removeEventListener(type, this.onEvent);
+    for (const type of Object.values(EVENTS)) el.removeEventListener(type, this.#onEvent);
   }
 
-  private detach(): void {
-    const el = this.el;
+  #detach(): void {
+    const el = this.#el;
     if (!el) return;
-    this.release(el);
+    this.#release(el);
     el.remove();
   }
 
-  private replace(options: LithaLoaderOptions, hooks: WindowHooks): void {
-    const el = this.el;
+  #replace(options: LithaLoaderOptions, hooks: WindowHooks): void {
+    const el = this.#el;
     if (!el) return;
-    this.next = [{ ...options }, hooks];
+    this.#next = [{ ...options }, hooks];
     applyOptions(el, options);
     el.show();
-    this.next = null;
+    this.#next = null;
   }
 
   /** Relaie les événements de l'élément vers les callbacks (en plus des événements DOM). */
-  private readonly onEvent = (event: Event): void => {
+  readonly #onEvent = (event: Event): void => {
     const detail = (event as CustomEvent<{ error?: unknown; reason?: LithaCloseReason } | null>).detail;
-    const options = this.options;
+    const options = this.#options;
     switch (event.type) {
       case EVENTS.show:
         options.onShow?.();
@@ -155,9 +155,9 @@ export class LithaLoader {
         return;
       case EVENTS.close: {
         const reason = detail?.reason ?? "api";
-        const hooks = this.hooks;
-        if (reason !== "replaced") this.detach();
-        else if (this.next) [this.options, this.hooks] = this.next;
+        const hooks = this.#hooks;
+        if (reason !== "replaced") this.#detach();
+        else if (this.#next) [this.#options, this.#hooks] = this.#next;
         options.onClose?.(reason);
         hooks?.onClose(reason);
         return;

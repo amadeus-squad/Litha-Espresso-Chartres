@@ -1,11 +1,42 @@
 {
   "name": "@brahimelghalawi/litha-coffee-loader",
   "version": "0.1.0",
-  "description": "Loader web en forme de machine à café Litha Espresso qui remplit un verre de café dans une fenêtre modale.",
+  "description": "Indicateur de chargement animé : une machine à café Litha Espresso remplit un verre de café dans une fenêtre modale accessible. Web Component sans dépendance, wrap(promise) en une ligne.",
+  "keywords": [
+    "loader",
+    "loading",
+    "spinner",
+    "progress",
+    "progress-bar",
+    "web-component",
+    "custom-element",
+    "dialog",
+    "modal",
+    "coffee",
+    "espresso",
+    "animation",
+    "svg",
+    "accessibility",
+    "a11y",
+    "ssr",
+    "typescript",
+    "nuit-de-l-info"
+  ],
+  "author": "AMADEUS",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brahimelghalawi/Litha-Espresso-Chartres.git"
+  },
+  "homepage": "https://github.com/brahimelghalawi/Litha-Espresso-Chartres#readme",
+  "bugs": {
+    "url": "https://github.com/brahimelghalawi/Litha-Espresso-Chartres/issues"
+  },
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {

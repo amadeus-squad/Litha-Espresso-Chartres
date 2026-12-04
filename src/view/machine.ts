@@ -137,8 +137,10 @@ export function cupLabel(text: string, metrics?: LabelMetrics | null): string {
     const sx = Math.max(0.25, Math.cos(phi));
     const fill = `color-mix(in srgb,var(--litha-primary-deep) ${Math.round(shade * 90)}%,var(--litha-primary))`;
     out +=
-      `<g transform="translate(${r1(x)} ${r1(y)})rotate(${r1(tilt)})scale(${Math.round(sx * 100) / 100} 1)" opacity="${Math.round((1 - 0.35 * shade) * 100) / 100}">` +
-      `<text class="l1" x=".8" y=".8">${ch}</text><text class="l2" x="-.5" y="-.5">${ch}</text><text class="l3" style="fill:${fill}">${ch}</text></g>`;
+      // Un seul <text> par lettre (3 <tspan> : ombre, reflet crème, lettre) : 3 fois moins
+      // d'éléments texte à mettre en page au premier affichage, rendu identique.
+      `<text transform="translate(${r1(x)} ${r1(y)})rotate(${r1(tilt)})scale(${Math.round(sx * 100) / 100} 1)" opacity="${Math.round((1 - 0.35 * shade) * 100) / 100}">` +
+      `<tspan class="l1" x=".8" y=".8">${ch}</tspan><tspan class="l2" x="-.5" y="-.5">${ch}</tspan><tspan class="l3" x="0" y="0" style="fill:${fill}">${ch}</tspan></text>`;
   });
   return metrics ? `<g style="font-size:${metrics.size}px">${out}</g>` : out;
 }

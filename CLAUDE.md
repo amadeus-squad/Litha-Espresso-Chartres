@@ -237,10 +237,11 @@ géométrie, couleurs et minutage). Détail dans `docs/design.md`.
 - `prefers-reduced-motion: reduce` : aucune boucle (ni vibration, ni vagues, ni bulles, ni
   vapeur), aucun défilement sur l'écran LCD (alternance du pourcentage et d'un message court
   statique), textes affichés sans grossissement, transitions courtes.
-- Mode sombre : chaque token `--litha-*` est écrit `light-dark(clair, sombre)` et l'hôte porte
-  `color-scheme: light dark` ; le thème suit donc `prefers-color-scheme`, et
-  `litha-coffee-loader { color-scheme: dark }` (ou `light`) le force. Sans prise en charge de
-  `light-dark()`, un bloc `@supports not (color: light-dark(#000, #fff))` définit les valeurs claires.
+- Mode sombre : l'hôte porte les valeurs claires des tokens `--litha-*` et
+  `color-scheme: light dark` ; un bloc `@supports (color: light-dark(#000, #fff))` écrit
+  `light-dark(clair, sombre)` pour les tokens qui changent en sombre. Le thème suit donc
+  `prefers-color-scheme`, et `litha-coffee-loader { color-scheme: dark }` (ou `light`) le force.
+  Sans prise en charge de `light-dark()`, les valeurs claires s'appliquent.
 - Contraste conforme **WCAG AA** (texte ≥ 4.5:1, éléments graphiques ≥ 3:1), dans les deux thèmes.
 - L'attribut `lang` est appliqué au contenu.
 

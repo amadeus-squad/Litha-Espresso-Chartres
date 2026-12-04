@@ -519,8 +519,14 @@ désactivé par défaut), couleurs (§10), responsive (F19), éléments attendus
 
 - [ ] **Fluidité** : aucune image perdue pendant l'animation dans le panneau Performance du
       navigateur (cible 60 fps), et aucune tâche longue (> 50 ms) causée par le loader.
-- [ ] **Légèreté** : bundle ≤ 15 Ko gzip, zéro dépendance d'exécution, et plus rien ne
+      *Mesuré (étape 7, `docs/design.md` § Performance) : 59 à 61 images/s et aucune tâche
+      longue sur un CPU normal, ni sur un CPU ralenti 4 × une fois la page utilisée ; réserve :
+      au tout premier affichage d'une page avec un CPU ralenti 4 ×, une tâche de 41 à 57 ms.*
+- [x] **Légèreté** : bundle ≤ 15 Ko gzip, zéro dépendance d'exécution, et plus rien ne
       s'exécute après la fermeture (timers, `requestAnimationFrame`, animations, listeners).
+      *Mesuré : IIFE 12,94 Ko et ESM 12,91 Ko gzip ; `dependencies` vide ; après 2 × 100
+      chargements, 0 élément, timer, `requestAnimationFrame`, animation ou listener restant,
+      tas stable (test de non-régression dans `tests/loader/wrap.test.ts`).*
 - [ ] **Facilité d'intégration** : un développeur affiche le loader autour de n'importe quelle
       requête en **une ligne** (`LithaLoader.wrap`) ou avec **une balise HTML**, en JavaScript
       seul, React, Vue et Angular.

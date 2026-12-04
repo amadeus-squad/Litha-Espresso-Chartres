@@ -93,9 +93,11 @@ grossissement, la montée finale du café dure 100 ms et le fondu de fermeture 0
 
 ## Palette et tokens `--litha-*`
 
-Chaque token est écrit `light-dark(clair, sombre)` et l'hôte porte `color-scheme: light dark` :
-le thème suit la préférence du système, et `color-scheme: light` ou `dark` sur l'élément le
-force. Sans prise en charge de `light-dark()`, seules les valeurs claires s'appliquent.
+L'hôte porte les valeurs claires et `color-scheme: light dark` ; si `light-dark()` est pris en
+charge, un bloc `@supports (color: light-dark(#000, #fff))` redéfinit en
+`light-dark(clair, sombre)` les seuls tokens qui changent en sombre. Le thème suit la préférence
+du système, et `color-scheme: light` ou `dark` sur l'élément le force. Sans prise en charge de
+`light-dark()`, seules les valeurs claires s'appliquent.
 
 | Token | Clair | Sombre | Rôle |
 |---|---|---|---|
@@ -215,11 +217,53 @@ Seuls les couleurs et les couches changent, jamais le minutage. Couches du haut 
 - Aucun style global : tout est dans le Shadow DOM ; aucun écouteur sur `document` ou
   `window` ; écouteurs, minuteurs, `requestAnimationFrame` et animations nettoyés à la
   fermeture et au retrait de l'élément.
-- Les propriétés héritées que le site pourrait imposer (police, couleur, interligne,
-  espacement des lettres, casse, alignement, `white-space`…) sont redéfinies sur le
-  `<dialog>`. Tailles en `px`, jamais en `rem` (le `font-size` racine du site n'a pas
-  d'effet).
+- L'hôte porte `all: initial` : aucune propriété héritée du site (police, couleur, interligne,
+  espacement des lettres, casse, `white-space`, et pour le SVG `fill`, `stroke`,
+  `paint-order`, `text-anchor`…) n'atteint le composant ; seules les variables `--litha-*`
+  et `color-scheme` passent, comme voulu. Une règle du site qui cible explicitement
+  `litha-coffee-loader` garde la priorité. Tailles en `px`, jamais en `rem` (le `font-size`
+  racine du site n'a pas d'effet). Vérifié par une page au CSS hostile (`body { stroke: blue;
+  fill: red; letter-spacing: 5px; text-transform: uppercase; font: italic 100 30px serif… }`) :
+  rendu identique au pixel près ; avant `all: initial`, le `stroke` hérité redessinait les
+  contours de la machine.
 - La fenêtre s'ouvre dans la couche supérieure (`showModal()`) : aucun conflit de `z-index`.
+
+## Performance
+
+Mesures de l'étape 7 (build IIFE minifié, Chrome sous Linux, page d'audit sans autre script,
+fenêtre 1280 × 800). Méthode : boucle `requestAnimationFrame` (intervalles entre images),
+`PerformanceObserver` (`longtask` et `long-animation-frame`), trace du panneau Performance,
+compteurs de timers, `requestAnimationFrame` et listeners, et instantanés du tas.
+
+| Mesure | Résultat |
+|---|---|
+| Chargement complet (affichage, coulée 6 s en mode auto avec défilement de l'écran LCD, état prêt, fermeture), CPU normal | 59 à 61 images/s ; intervalle médian 16,7 ms ; aucune image au-delà de 25 ms ; **aucune tâche longue** |
+| Même chargement, CPU ralenti 4 × (mobile moyen), page déjà utilisée | 60 images/s ; intervalle maximal 16,8 ms ; aucune tâche longue |
+| Même chargement, CPU ralenti 4 ×, **premier affichage de la page** (moteur de rendu « à froid ») | 1 ou 2 images entre 37 et 50 ms à l'ouverture ; une tâche de 41 à 57 ms selon les mesures (voir réserve), puis 60 images/s |
+| Travail par image pendant l'animation | ≈ 0,9 ms de style, ≈ 0,6 ms de mise en page (boîtes SVG seulement), ≈ 1,2 ms de peinture : environ 3 ms sur 16,7 |
+| Propriétés animées | `transform` et `opacity` uniquement (vérifié par `tests/view/styles.test.ts`) |
+| Mise en page forcée | Une seule par ouverture, dans `showModal()` (placement du focus par le navigateur) ; aucune lecture de géométrie dans les boucles d'animation |
+| 50 ouvertures et fermetures (`LithaLoader` : prêt, erreur, `close()`, `destroy()`) puis 50 `wrap()` (par 5 simultanés, en échec ou plus courts que `show-delay`), deux fois | 0 élément restant, 0 timer, 0 `requestAnimationFrame`, 0 animation, 0 listener sur un élément, `matchMedia`, `document` ou `window` |
+| Tas JavaScript après ramasse-miettes | +79 Ko seulement au second tour de 100 chargements (stable) ; aucun objet du loader retenu par la bibliothèque |
+
+**Réserves.**
+
+- Chrome n'accélère pas par le compositeur les transformations d'éléments SVG : chaque image
+  repeint la zone de la machine. Le coût mesuré (≈ 3 ms par image) laisse une large marge.
+- Premier affichage d'une page sur un appareil lent : la première mise en page du Shadow DOM
+  (polices, texte SVG) peut dépasser 50 ms une fois. Les mesures varient de ± 15 ms d'un essai
+  à l'autre. Une préparation pendant `show-delay` réduirait ce pic, mais coûterait aussi aux
+  chargements trop courts pour être affichés : décision ouverte.
+- Après les cycles, le dernier élément fermé peut rester un temps en mémoire, retenu par le
+  cache de styles de Blink (`CachedMatchedProperties`, référence `url(#…)`) : cache interne du
+  navigateur, borné et remplacé ensuite, et non une fuite de la bibliothèque.
+- Étiquette du verre : un seul `<text>` par lettre (ombre, reflet et lettre en `<tspan>`),
+  soit 13 éléments texte au lieu de 39 ; rendu identique au pixel près.
+
+Taille (gzip, `npm run size`) : IIFE **12,94 Ko**, ESM **12,91 Ko** (13,25 et 13,22 Ko avant
+l'étape 7) ; maximum 15 Ko, objectif 10 Ko. Gains : cible ES2022 avec champs privés `#x`
+renommés par le minifieur, accesseurs d'attributs générés, tokens écrits une seule fois,
+`all: initial` à la place des réinitialisations une à une.
 
 ## Durées
 

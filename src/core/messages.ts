@@ -39,11 +39,13 @@ export interface MessageCatalog {
 /** Espace insécable (U+00A0), avant « : » et « % » en français. */
 const NBSP = "\u00A0";
 
+/** Textes identiques dans les deux langues (nom de la marque, « Loading », écran LCD). */
+const COMMON = { brand: "Litha Espresso", loading: "Loading", lcdReady: "READY", lcdError: "ERROR" } as const;
+
 export const MESSAGES: Readonly<Record<Lang, MessageCatalog>> = {
   fr: {
+    ...COMMON,
     title: "Préparation de votre café",
-    brand: "Litha Espresso",
-    loading: "Loading",
     message: "Le café infuse, vos données aussi.",
     messageShort: "Ça infuse…",
     ready: "Bon café ☕",
@@ -51,13 +53,10 @@ export const MESSAGES: Readonly<Record<Lang, MessageCatalog>> = {
     readyAnnouncement: "Bon café",
     error: "Oups, le café a débordé… Le chargement a échoué.",
     close: "Fermer",
-    lcdReady: "READY",
-    lcdError: "ERROR",
   },
   en: {
+    ...COMMON,
     title: "Preparing your coffee",
-    brand: "Litha Espresso",
-    loading: "Loading",
     message: "The coffee is brewing, and so is your data.",
     messageShort: "Brewing…",
     ready: "Enjoy your coffee ☕",
@@ -65,8 +64,6 @@ export const MESSAGES: Readonly<Record<Lang, MessageCatalog>> = {
     readyAnnouncement: "Enjoy your coffee",
     error: "Oops, the coffee spilled… Loading failed.",
     close: "Close",
-    lcdReady: "READY",
-    lcdError: "ERROR",
   },
 };
 

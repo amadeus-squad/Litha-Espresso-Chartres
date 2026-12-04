@@ -83,6 +83,8 @@ describe("enregistrement et Shadow DOM", () => {
   it("« Litha Espresso » sur la machine et sur le verre (une lettre par groupe, sans logo)", () => {
     expect(text(".brand")).toBe("Litha Espresso");
     const letters = [...el.shadowRoot!.querySelectorAll(".lbl .l3")].map((t) => t.textContent).join("");
+    // Un seul <text> par lettre (ombre, reflet et lettre en <tspan>) : 13 lettres, pas 39 éléments texte.
+    expect(el.shadowRoot!.querySelectorAll(".lbl text")).toHaveLength(13);
     expect(letters).toBe("LithaEspresso");
   });
 });

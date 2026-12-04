@@ -40,19 +40,24 @@ const drinkTokens = (): Array<readonly [string, string, string]> => {
 
 const TOKENS = [...BASE_TOKENS, ...drinkTokens()];
 
-/** Tokens avec light-dark() : le thème suit color-scheme (donc prefers-color-scheme par défaut). */
-const themed = TOKENS.map(([n, l, d]) => `--litha-${n}:${l === d ? l : `light-dark(${l},${d})`};`).join("");
-/** Repli sans light-dark() : valeurs claires uniquement, pour que les couleurs ne disparaissent jamais. */
-const lightOnly = TOKENS.map(([n, l]) => `--litha-${n}:${l};`).join("");
+/**
+ * Valeurs claires d'abord (repli des navigateurs sans light-dark()), puis, si light-dark() est
+ * pris en charge, les seuls tokens qui changent en sombre : le thème suit color-scheme (donc
+ * prefers-color-scheme par défaut). Chaque valeur n'est écrite qu'une fois.
+ */
+const lightValues = TOKENS.map(([n, l]) => `--litha-${n}:${l};`).join("");
+const themed = TOKENS.filter(([, l, d]) => l !== d)
+  .map(([n, l, d]) => `--litha-${n}:light-dark(${l},${d});`)
+  .join("");
 
 // Éléments SVG transformés : transform-box: fill-box et origine explicite (CLAUDE.md §3).
 const BOXED = ".shake,.pile,.pe,.pm,.water,.wa1,.wa2,.wb circle,.mid,.glow,.led,.stream,.cup,.drink,.wv path,.cb circle,.spl circle,.shine,.sw,.spill";
 
 export const STYLES = `
-:host{display:contents;color-scheme:light dark;${themed}--litha-font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--litha-font-mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace}
-@supports not (color:light-dark(#000,#fff)){:host{${lightOnly}}}
+:host{all:initial;display:contents;color-scheme:light dark;${lightValues}--litha-font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--litha-font-mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace}
+@supports (color:light-dark(#000,#fff)){:host{${themed}}}
 
-dialog{box-sizing:border-box;width:min(92vw,420px);max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:12px 16px 20px;border:0;border-radius:20px;background:var(--litha-bg);color:var(--litha-text);font:400 16px/1.4 var(--litha-font);letter-spacing:normal;word-spacing:normal;text-transform:none;text-align:center;text-indent:0;text-shadow:none;white-space:normal;visibility:visible;cursor:auto;direction:ltr;overflow-x:hidden;overflow-y:auto;box-shadow:0 18px 50px rgb(0 0 0/.25);opacity:1;transition:opacity var(--_fade-ms,250ms) ease}
+dialog{box-sizing:border-box;width:min(92vw,420px);max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:12px 16px 20px;border:0;border-radius:20px;background:var(--litha-bg);color:var(--litha-text);font:400 16px/1.4 var(--litha-font);text-align:center;direction:ltr;overflow-x:hidden;overflow-y:auto;box-shadow:0 18px 50px rgb(0 0 0/.25);opacity:1;transition:opacity var(--_fade-ms,250ms) ease}
 dialog *{box-sizing:border-box}
 dialog:focus{outline:none}
 dialog::backdrop{background:var(--litha-backdrop);opacity:1;transition:opacity var(--_fade-ms,250ms) ease}

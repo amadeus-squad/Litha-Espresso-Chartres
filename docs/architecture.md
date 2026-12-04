@@ -266,7 +266,8 @@ Implémentée dans `loader/shared-window.ts`. Il n'y a **jamais deux fenêtres v
 | IIFE | `dist/litha-coffee-loader.iife.js` | `<script>` via CDN ; global `LithaCoffeeLoader` |
 | Déclarations | `dist/index.d.ts` et `dist/**/*.d.ts` | types TypeScript |
 
-- `vite build` (mode bibliothèque, minifié, cible ES2020, aucun polyfill), puis
+- `vite build` (mode bibliothèque, minifié, cible ES2022, aucun polyfill ; les membres privés
+  sont des champs `#x`, renommés par le minifieur), puis
   `tsc -p tsconfig.build.json` (`emitDeclarationOnly`, sans types Node dans `src/`).
 - `npm run size` : budget gzip par bundle, **10 Ko visé, 15 Ko maximum**.
 

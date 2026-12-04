@@ -409,6 +409,68 @@ describe("LithaLoader.wrap", () => {
     expect(elements()).toHaveLength(1);
   });
 
+  it("50 chargements (LithaLoader, wrap() simultanés, en échec ou éclair) : rien ne reste", async () => {
+    // Bilan des listeners posés sur des cibles globales : document, window et MediaQueryList.
+    let globalListeners = 0;
+    let mqlListeners = 0;
+    const realAdd = EventTarget.prototype.addEventListener;
+    const realRemove = EventTarget.prototype.removeEventListener;
+    const isGlobal = (t: EventTarget): boolean => t === document || t === window;
+    vi.spyOn(EventTarget.prototype, "addEventListener").mockImplementation(function (this: EventTarget, ...args) {
+      if (isGlobal(this)) globalListeners++;
+      return realAdd.apply(this, args);
+    });
+    vi.spyOn(EventTarget.prototype, "removeEventListener").mockImplementation(function (this: EventTarget, ...args) {
+      if (isGlobal(this)) globalListeners--;
+      return realRemove.apply(this, args);
+    });
+    const realMatchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
+      const mql = realMatchMedia(query);
+      const add = mql.addEventListener.bind(mql);
+      const remove = mql.removeEventListener.bind(mql);
+      mql.addEventListener = ((...args: Parameters<MediaQueryList["addEventListener"]>) => {
+        mqlListeners++;
+        add(...args);
+      }) as MediaQueryList["addEventListener"];
+      mql.removeEventListener = ((...args: Parameters<MediaQueryList["removeEventListener"]>) => {
+        mqlListeners--;
+        remove(...args);
+      }) as MediaQueryList["removeEventListener"];
+      return mql;
+    });
+
+    for (let i = 0; i < 25; i++) {
+      const loader = new LithaLoader({ autoClose: true, readyDuration: 0, minDuration: 0 });
+      loader.show();
+      await tick(300);
+      loader.setProgress(40);
+      if (i % 5 === 4) loader.destroy();
+      else if (i % 3 === 0) loader.fail();
+      else if (i % 3 === 1) loader.close();
+      else loader.finish();
+      await tick(600);
+    }
+    for (let g = 0; g < 5; g++) {
+      const ops = [0, 1, 2, 3, 4].map((k) => {
+        const n = g * 5 + k;
+        const op = new Promise((resolve, reject) =>
+          setTimeout(() => (n % 6 === 0 ? reject(new Error(`ko ${n}`)) : resolve(n)), n % 7 === 0 ? 5 : 100 + k * 50),
+        );
+        return LithaLoader.wrap(op, { autoClose: true, waitForClose: k % 2 === 0 }).catch(() => "rejected");
+      });
+      await tick(4000);
+      expect(await Promise.all(ops)).toHaveLength(5);
+    }
+    await tick(1000);
+    expect(elements()).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(mqlListeners).toBe(0);
+    expect(globalListeners).toBe(0);
+    expect(types().filter((t) => t === "litha-show").length).toBeGreaterThanOrEqual(25);
+    vi.restoreAllMocks();
+  });
+
   it("aucun timer restant après la fermeture", async () => {
     const op = deferred();
     void LithaLoader.wrap(op.promise, { autoClose: true });
