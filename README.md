@@ -2,19 +2,15 @@
 
 **Un indicateur de chargement en forme de machine à café Litha Espresso : pendant vos requêtes, elle remplit un verre de café dans une fenêtre modale accessible.**
 
-<!-- GIF à enregistrer à l'étape de publication (docs/demo.gif). -->
 <p align="center">
-  <img src="docs/demo.gif" width="300" alt="La machine Litha Espresso remplit un verre de café ; « Chargement » et le pourcentage s'affichent dessous, puis « Bon café ☕ » apparaît avec la vapeur." />
+  <img src="https://raw.githubusercontent.com/brahimelghalawi/Litha-Espresso-Chartres/main/docs/demo.gif" width="260" alt="La machine Litha Espresso remplit un verre de café ; « Chargement » et le pourcentage s'affichent dessous, puis « Bon café ☕ » apparaît avec la vapeur." />
 </p>
 
-[Démo en ligne](DEMO_URL) · [Documentation de l'API](docs/api.md) · [Exemple HTML sans build](examples/plain-html/index.html)
+[Démo en ligne](https://brahimelghalawi.github.io/Litha-Espresso-Chartres/) · [Paquet npm](https://www.npmjs.com/package/@brahimelghalawi/litha-coffee-loader) · [Code source](https://github.com/brahimelghalawi/Litha-Espresso-Chartres) · [Documentation de l'API](docs/api.md) · [Exemple HTML sans build](examples/plain-html/index.html)
 
 Web Component sans dépendance, avec une classe JavaScript au-dessus : modes déterminé,
 indéterminé et automatique, `wrap(promise)` en une ligne, anti-flash, états « prêt » et
 « erreur », thème sombre, mouvements réduits, français et anglais.
-
-> Le paquet n'est pas encore publié sur npm : les commandes d'installation fonctionneront à
-> partir de la première publication.
 
 ## Sommaire
 
@@ -63,7 +59,7 @@ Ou le build IIFE, qui expose la variable globale `LithaCoffeeLoader` :
 ```
 
 En production, fixez la version dans l'URL :
-`https://cdn.jsdelivr.net/npm/@brahimelghalawi/litha-coffee-loader@<version>/dist/litha-coffee-loader.js`.
+`https://cdn.jsdelivr.net/npm/@brahimelghalawi/litha-coffee-loader@1/dist/litha-coffee-loader.js` (dernière 1.x).
 
 ## Démarrage rapide
 
@@ -665,7 +661,7 @@ Navigateurs récents : Chrome et Edge ≥ 111, Firefox ≥ 113, Safari ≥ 16.2.
 
 ## Démo
 
-[DEMO_URL](DEMO_URL) : « Le Comptoir du Grain », un café fictif dont chaque page se charge
+[https://brahimelghalawi.github.io/Litha-Espresso-Chartres/](https://brahimelghalawi.github.io/Litha-Espresso-Chartres/) : « Le Comptoir du Grain », un café fictif dont chaque page se charge
 avec le loader, avec une page de téléchargement à progression réelle et une page de réglages
 pour essayer toutes les options.
 

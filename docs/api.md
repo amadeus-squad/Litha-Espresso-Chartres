@@ -2,8 +2,6 @@
 
 > Paquet : `@brahimelghalawi/litha-coffee-loader` (plan B, CLAUDE.md §14). Balise :
 > `<litha-coffee-loader>`. Référence fonctionnelle : `docs/cahier-des-charges.md` §6.
-> Le paquet n'est pas encore publié : les commandes ci-dessous valent à partir de la
-> première publication.
 
 ## Installation
 

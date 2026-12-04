@@ -1,9 +1,15 @@
 # Historique des versions
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon
-[semver](https://semver.org/lang/fr/). Le paquet n'est pas encore publié.
+[semver](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [1.0.0] - 2026-12-04
+
+Première version publiée sur npm.
+
+### Corrigé
+
+- `rotate-messages` : pas de rotation avec `prefers-reduced-motion`, comme documenté.
 
 ### Ajouté
 

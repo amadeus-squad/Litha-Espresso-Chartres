@@ -1,6 +1,6 @@
 {
   "name": "@brahimelghalawi/litha-coffee-loader",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Indicateur de chargement animé : une machine à café Litha Espresso remplit un verre de café dans une fenêtre modale accessible. Web Component sans dépendance, wrap(promise) en une ligne.",
   "keywords": [
     "loader",
