@@ -45,6 +45,35 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("1.1.0 : done(), ready-duration=0, fondu de 150 ms, --litha-green, --litha-backdrop", () => {
+  it("done() est un alias de finish() (élément et LithaLoader)", async () => {
+    await open({ "auto-close": "" });
+    el.done();
+    expect(events).toEqual(["litha-show", "litha-ready"]);
+    const loader = new LithaLoader({ showDelay: 0 });
+    const finish = vi.spyOn(loader, "finish");
+    loader.done();
+    expect(finish).toHaveBeenCalledOnce();
+  });
+
+  it("ready-duration=0 et min-duration=0 : fondu dès done(), même sans auto-close, litha-close 150 ms après", async () => {
+    await open({ "min-duration": "0", "ready-duration": "0" });
+    el.done();
+    expect(dialog().dataset.state).toBe("closing");
+    await tick(149);
+    expect(events).toEqual(["litha-show", "litha-ready"]);
+    await tick(1);
+    expect(events).toEqual(["litha-show", "litha-ready", "litha-close:auto"]);
+  });
+
+  it("--litha-green pilote le vert ; ::backdrop lit --litha-backdrop (transparent par défaut)", async () => {
+    const css = [...el.shadowRoot!.querySelectorAll("style")].map((s) => s.textContent).join("") + [...(el.shadowRoot!.adoptedStyleSheets ?? [])].map((sh) => [...sh.cssRules].map((r) => r.cssText).join("")).join("");
+    expect(css).toContain("--litha-green:#2A663C");
+    expect(css).toContain("--litha-primary:var(--litha-green)");
+    expect(css).toMatch(/dialog::backdrop\{background:var\(--litha-backdrop,none\)/);
+  });
+});
+
 describe("exit=\"instant\" : disparition dans la même tâche", () => {
   it("finish() ferme tout de suite : pas d'état prêt, pas de min-duration", async () => {
     await open({ exit: "instant" });

@@ -31,6 +31,7 @@ import { drinkLayersSvg, levelOffsets } from "./machine";
 import type { LoaderSound } from "./sound";
 import { STYLES } from "./styles";
 import { createTemplate } from "./template";
+import { loadSound } from "./sound-loader";
 
 const CURVE: CurveConfig = { tauMs: TAU_MS, cap: INDETERMINATE_CAP };
 /** Montée du café jusqu'à 100 % avant l'état prêt (et transitions du mode déterminé). */
@@ -277,6 +278,11 @@ export class LithaCoffeeLoaderElement extends BaseElement {
 
   finish(): void {
     this.#dispatch({ type: "finish" });
+  }
+
+  /** Alias de finish(). */
+  done(): void {
+    this.finish();
   }
 
   fail(message?: string): void {
@@ -652,7 +658,7 @@ export class LithaCoffeeLoaderElement extends BaseElement {
    */
   #loadSound(): void {
     const loadId = this.#state.loadId;
-    import("./sound")
+    loadSound()
       .then(({ createSound }) => {
         if (this.#sound || this.#state.loadId !== loadId || this.#state.status !== "brewing") return;
         this.#sound = createSound(this.volume);

@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from "vite";
  * (styles.ts, machine.ts, template.ts), où ils ne servent qu'à la lisibilité du source : ils
  * sont retirés du bundle. Le bundle est ensuite vérifié (tests Playwright sur le build IIFE).
  */
-function stripTemplateNewlines(): Plugin {
+export function stripTemplateNewlines(): Plugin {
   return {
     name: "litha-strip-template-newlines",
     apply: "build",
@@ -39,9 +39,9 @@ export default defineConfig({
     lib: {
       entry: fromRoot("./src/index.ts"),
       name: "LithaCoffeeLoader",
-      formats: ["es", "iife"],
-      fileName: (format) =>
-        format === "es" ? "litha-coffee-loader.js" : "litha-coffee-loader.iife.js",
+      // Le build IIFE (global LithaCoffeeLoader) a sa propre configuration : vite.iife.config.ts.
+      formats: ["es"],
+      fileName: () => "litha-coffee-loader.js",
     },
   },
 });

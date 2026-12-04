@@ -72,7 +72,7 @@ describe("constants", () => {
   it("durées et bornes", () => {
     expect(TAU_MS).toBe(3000);
     expect(INDETERMINATE_CAP).toBe(90);
-    expect(FADE_MS).toBe(250);
+    expect(FADE_MS).toBe(150);
     expect(PROGRESS_MIN).toBe(0);
     expect(PROGRESS_MAX).toBe(100);
   });

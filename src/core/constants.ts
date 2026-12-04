@@ -56,7 +56,7 @@ export const TAU_MS = 3000;
 /** Plafond du mode indéterminé, en %, jamais dépassé avant finish(). */
 export const INDETERMINATE_CAP = 90;
 /** Durée du fondu de fermeture, en ms (la vue passe 0 avec prefers-reduced-motion). */
-export const FADE_MS = 250;
+export const FADE_MS = 150;
 /** Paliers annoncés par la région live (mode déterminé). */
 export const MILESTONES = [25, 50, 75] as const;
 

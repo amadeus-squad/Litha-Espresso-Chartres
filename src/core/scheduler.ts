@@ -83,7 +83,9 @@ export function nextDeadline(state: SchedulerState, config: SchedulerConfig): nu
       return state.startedAt + config.showDelay;
     case "ready":
     case "error":
-      return config.autoClose
+      // ready-duration 0 : pas d'état final affiché, fermeture dès min-duration écoulée,
+      // même sans auto-close.
+      return config.autoClose || config.readyDuration === 0
         ? Math.max(state.visibleAt + config.minDuration, state.finalAt + config.readyDuration)
         : null;
     case "closing":
@@ -143,6 +145,12 @@ function tick(state: SchedulerState, now: number, config: SchedulerConfig): Step
   return [current, events];
 }
 
+/** Entrée dans l'état final ; avec ready-duration 0, la fermeture commence dans le même pas. */
+function final(state: SchedulerState, event: SchedulerEvent, now: number, config: SchedulerConfig): Step {
+  const [next, events] = tick(state, now, config);
+  return [next, [event, ...events]];
+}
+
 function transition(state: SchedulerState, action: SchedulerAction, now: number, config: SchedulerConfig): Step {
   const s = state.status;
   const unchanged: Step = [state, []];
@@ -157,11 +165,11 @@ function transition(state: SchedulerState, action: SchedulerAction, now: number,
     case "finish":
       if (s === "pending") return [toClosed(state), [READY, closeEvent("early")]];
       if (s === "brewing" && config.instant) return [toClosed(state), [READY, closeEvent("auto")]];
-      if (s === "brewing") return [{ ...state, status: "ready", finalAt: now }, [READY]];
+      if (s === "brewing") return final({ ...state, status: "ready", finalAt: now }, READY, now, config);
       return unchanged;
     case "fail":
       if (s === "pending") return [toClosed(state), [errorEvent(action.error), closeEvent("early")]];
-      if (s === "brewing") return [{ ...state, status: "error", finalAt: now }, [errorEvent(action.error)]];
+      if (s === "brewing") return final({ ...state, status: "error", finalAt: now }, errorEvent(action.error), now, config);
       return unchanged;
     case "close":
       if (s === "pending") return [toClosed(state), [closeEvent("api")]];

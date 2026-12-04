@@ -94,6 +94,11 @@ export class LithaLoader {
     this.#el?.finish();
   }
 
+  /** Alias de finish(). */
+  done(): void {
+    this.finish();
+  }
+
   fail(message?: string): void {
     this.#el?.fail(message);
   }

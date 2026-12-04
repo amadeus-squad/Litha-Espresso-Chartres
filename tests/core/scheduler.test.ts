@@ -524,8 +524,28 @@ describe("durées nulles (0 ms acceptés)", () => {
     ]);
   });
 
-  it("sans auto-close, des durées à 0 ne ferment pas la fenêtre", () => {
+  it("ready-duration à 0 ferme même sans auto-close (pas d'état prêt affiché)", () => {
     const { log, state } = simulate({ ...BASE, minDuration: 0, readyDuration: 0 }, [[0, show], [500, finish]], 10_000);
+    expect(log.map((e) => [e.t, e.type])).toEqual([
+      [300, "litha-show"],
+      [500, "litha-ready"],
+      [750, "litha-close"],
+    ]);
+    expect(log[2]?.detail).toEqual({ reason: "auto" });
+    expect(state.status).toBe("closed");
+  });
+
+  it("ready-duration à 0 : le fondu commence dans le même pas que finish() et fail()", () => {
+    const shown = simulate({ ...BASE, minDuration: 0, readyDuration: 0 }, [[0, show]], 400).state;
+    for (const action of [finish, fail("x")]) {
+      const { state, events } = reduce(shown, action, 500, { ...BASE, minDuration: 0, readyDuration: 0 });
+      expect(state.status).toBe("closing");
+      expect(events).toHaveLength(1); // litha-ready ou litha-error, puis le fondu
+    }
+  });
+
+  it("sans auto-close, min-duration à 0 seule ne ferme pas la fenêtre", () => {
+    const { log, state } = simulate({ ...BASE, minDuration: 0 }, [[0, show], [500, finish]], 10_000);
     expect(log.map((e) => e.type)).toEqual(["litha-show", "litha-ready"]);
     expect(state.status).toBe("ready");
   });

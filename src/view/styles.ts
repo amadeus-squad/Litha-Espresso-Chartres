@@ -5,14 +5,15 @@
 // Exigences : F2, F8, F19 (et accessibilité, CLAUDE.md §7).
 import { DRINKS } from "../core/drinks";
 
-// Palette de docs/design.md : [nom, clair, sombre]. Le vert #275A39 est relevé sur une image
-// du logo : approximatif, jamais présenté comme officiel. Pas de teinte plus foncée ; des
+// Palette de docs/design.md : [nom, clair, sombre]. Le vert #2A663C est proche du vert du site
+// de Litha Espresso : approximatif, jamais présenté comme officiel. Pas de teinte plus foncée ; des
 // teintes claires de ce vert seulement pour de petits reflets. Les couleurs des boissons
 // viennent de core/drinks.ts pour n'être écrites qu'une fois.
 const BASE_TOKENS: ReadonlyArray<readonly [string, string, string]> = [
-  ["primary", "#275A39", "#275A39"],
-  ["primary-deep", "#275A39", "#275A39"],
-  ["primary-hi", "#88A492", "#88A492"],
+  ["green", "#2A663C", "#2A663C"],
+  ["primary", "var(--litha-green)", "var(--litha-green)"],
+  ["primary-deep", "var(--litha-green)", "var(--litha-green)"],
+  ["primary-hi", "#9DB8A5", "#9DB8A5"],
   ["on-primary", "#FFFFFF", "#FFFFFF"],
   ["ink", "#3A2A22", "#D8C7B3"],
   ["bg", "#F7F0DC", "#221A15"],
@@ -25,10 +26,10 @@ const BASE_TOKENS: ReadonlyArray<readonly [string, string, string]> = [
   ["lcd-text", "#D4DED7", "#D4DED7"],
   ["lcd-error", "#F2B35A", "#F2B35A"],
   ["power-light", "#D4DED7", "#D4DED7"],
-  ["success", "#275A39", "#A9BDB0"],
+  ["success", "var(--litha-green)", "#A9BDB0"],
   ["error", "#8F5A1C", "#E0A050"],
-  ["focus", "#275A39", "#A9BDB0"],
-  ["backdrop", "rgb(58 42 34/.45)", "rgb(0 0 0/.6)"],
+  ["focus", "var(--litha-green)", "#A9BDB0"],
+  ["backdrop-dim", "rgb(58 42 34/.45)", "rgb(0 0 0/.6)"],
   ["backdrop-blur", "rgb(247 240 220/.35)", "rgb(34 26 21/.4)"],
 ];
 
@@ -64,8 +65,8 @@ export const STYLES = `
 dialog{box-sizing:border-box;width:fit-content;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);margin:auto;padding:0;border:0;background:none;color:var(--litha-text);font:400 1rem/1.4 var(--litha-font);text-align:center;direction:ltr;overflow:visible;transition:opacity var(--_fade-ms,250ms) ease}
 dialog *{box-sizing:border-box}
 dialog:focus{outline:none}
-dialog::backdrop{background:none;transition:opacity var(--_fade-ms,250ms) ease}
-:host([backdrop=dim]) dialog::backdrop{background:var(--litha-backdrop)}
+dialog::backdrop{background:var(--litha-backdrop,none);transition:opacity var(--_fade-ms,250ms) ease}
+:host([backdrop=dim]) dialog::backdrop{background:var(--litha-backdrop,var(--litha-backdrop-dim))}
 :host([backdrop=blur]) dialog::backdrop{background:var(--litha-backdrop-blur);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 dialog[data-state=closing],dialog[data-state=closing]::backdrop{opacity:0}
 @starting-style{dialog[open],dialog[open]::backdrop{opacity:0}}
@@ -204,11 +205,10 @@ ${BOXED}{transform-box:fill-box;transform-origin:50% 50%}
 @keyframes l-in{to{opacity:1}}
 
 @media (prefers-reduced-motion:reduce){
-dialog,dialog::backdrop{transition:none}
+dialog,dialog::backdrop,dialog *{transition:none!important}
 dialog *{animation:none!important}
 .steam,.cb,.wb,.spl,.glow,.stream{display:none}
 [data-state=brewing] .led{opacity:1}
 [data-final=ready] .rt,[data-final=ready] .rs{opacity:1}
-[data-final=error] .spill{transition:none}
 }
 `;

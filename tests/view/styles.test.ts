@@ -58,7 +58,7 @@ describe("CSS : uniquement transform et opacity", () => {
     const transitions = [...STYLES.matchAll(/(?:^|[;{])\s*transition\s*:\s*([^;}]+)/g)].map((m) => m[1]!.trim());
     expect(transitions.length).toBeGreaterThan(5);
     for (const t of transitions) {
-      if (t === "none") continue;
+      if (/^none(\s*!important)?$/.test(t)) continue;
       for (const part of splitTop(t)) {
         const prop = part.split(/\s+/)[0]!;
         expect(ALLOWED.has(prop), `transition: ${t}`).toBe(true);
